@@ -1,0 +1,3084 @@
+diff -ruN a/src/arch/gtk3/ui.c b/src/arch/gtk3/ui.c
+--- a/src/arch/gtk3/ui.c	2026-12-01 21:56:08.935118173 -0500
++++ b/src/arch/gtk3/ui.c	2026-12-02 13:25:37.795600749 -0500
+@@ -1,6 +1,10 @@
+ /** \file   ui.c
+  * \brief   Native GTK3 UI stuff
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  * \author  Marco van den Heuvel <blackystardust68@yahoo.com>
+  * \author  Bas Wassink <b.wassink@ziggo.nl>
+  * \author  Marcus Sutton <loggedoubt@gmail.com>
+@@ -1839,11 +1843,11 @@
+ 
+     /* set title */
+     if (!mouse_grab) {
+-        g_snprintf(title, sizeof(title), "VICE (%s)", machine_get_name());
++        g_snprintf(title, sizeof(title), "VICE (%s) [" VICE_BUILD_TAG "]", machine_get_name());
+     } else {
+         gchar *name = vhk_gtk_get_accel_label_by_action(ACTION_MOUSE_GRAB_TOGGLE);
+         g_snprintf(title, sizeof(title),
+-                   "VICE (%s) (Use %s to disable mouse grab)",
++                   "VICE (%s) [" VICE_BUILD_TAG "] (Use %s to disable mouse grab)",
+                    machine_get_name(), name);
+         g_free(name);
+     }
+diff -ruN a/src/arch/gtk3/uiabout.c b/src/arch/gtk3/uiabout.c
+--- a/src/arch/gtk3/uiabout.c	2026-12-01 18:21:12.344596805 -0500
++++ b/src/arch/gtk3/uiabout.c	2026-12-02 13:25:37.793993824 -0500
+@@ -1,6 +1,10 @@
+ /** \file   uiabout.c
+  * \brief   GTK3 about dialog
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  * \author  Bas Wassink <b.wassink@ziggo.nl>
+  * \author  Greg King <gregdk@users.sf.net>
+  */
+@@ -166,7 +170,7 @@
+     /* set version string */
+ #ifdef USE_SVN_REVISION
+     g_snprintf(version, sizeof(version),
+-            "%s r%s\n(GTK3 %d.%d.%d, GLib %d.%d.%d, Cairo %s, Pango %s)",
++            "%s r%s (" VICE_BUILD_TAG ")\n(GTK3 %d.%d.%d, GLib %d.%d.%d, Cairo %s, Pango %s)",
+             VERSION, VICE_SVN_REV_STRING,
+             GTK_MAJOR_VERSION, GTK_MINOR_VERSION, GTK_MICRO_VERSION,
+             GLIB_MAJOR_VERSION, GLIB_MINOR_VERSION, GLIB_MICRO_VERSION,
+@@ -174,7 +178,7 @@
+             pango_version_string());
+ #else
+     g_snprintf(version, sizeof(version),
+-            "%s\n(GTK3 %d.%d.%d, GLib %d.%d.%d, Cairo %s, Pango %s)",
++            "%s (" VICE_BUILD_TAG ")\n(GTK3 %d.%d.%d, GLib %d.%d.%d, Cairo %s, Pango %s)",
+             VERSION,
+             GTK_MAJOR_VERSION, GTK_MINOR_VERSION, GTK_MICRO_VERSION,
+             GLIB_MAJOR_VERSION, GLIB_MINOR_VERSION, GLIB_MICRO_VERSION,
+diff -ruN a/src/arch/gtk3/uisettings.c b/src/arch/gtk3/uisettings.c
+--- a/src/arch/gtk3/uisettings.c	2026-12-02 13:25:14.257791792 -0500
++++ b/src/arch/gtk3/uisettings.c	2026-12-02 13:25:26.407725509 -0500
+@@ -1,6 +1,10 @@
+ /** \file   uisettings.c
+  * \brief   GTK3 main settings dialog
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  * \author  Bas Wassink <b.wassink@ziggo.nl>
+  */
+ 
+@@ -80,6 +84,7 @@
+ #include "settings_cpm.h"
+ #include "settings_crt.h"
+ #include "settings_default_cart.h"
++#include "settings_currahspeech.h"
+ #include "settings_digimax.h"
+ #include "settings_dqbb.h"
+ #include "settings_drive.h"
+@@ -381,6 +386,9 @@
+ 
+     /* Audio Expansions + Adapters */
+ 
++    { CARTRIDGE_NAME_CURRAH_SPEECH,
++      "currah-speech",
++      settings_currahspeech_widget_create, NULL },
+     { CARTRIDGE_NAME_DIGIMAX,
+       "digimax",
+       settings_digimax_widget_create, NULL },
+@@ -517,6 +525,9 @@
+ 
+     /* Audio Expansions + Adapters */
+ 
++    { CARTRIDGE_NAME_CURRAH_SPEECH,
++      "currah-speech",
++      settings_currahspeech_widget_create, NULL },
+     { CARTRIDGE_NAME_DIGIMAX,
+       "digimax",
+       settings_digimax_widget_create, NULL },
+@@ -650,6 +661,9 @@
+ 
+     /* Audio Expansions + Adapters */
+ 
++    { CARTRIDGE_NAME_CURRAH_SPEECH,
++      "currah-speech",
++      settings_currahspeech_widget_create, NULL },
+     { CARTRIDGE_NAME_DIGIMAX,
+       "digimax",
+       settings_digimax_widget_create, NULL },
+diff -ruN a/src/arch/gtk3/widgets/Makefile.am b/src/arch/gtk3/widgets/Makefile.am
+--- a/src/arch/gtk3/widgets/Makefile.am	2026-12-02 13:25:14.258146438 -0500
++++ b/src/arch/gtk3/widgets/Makefile.am	2026-12-02 13:25:26.412863817 -0500
+@@ -1,3 +1,6 @@
++# Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++# Currah Speech 64 files added (unofficial build, see currahspeech/README.txt).
++
+ ## Makefile.am for the native GTK3 version of `libwidgets.a'.
+ 
+ SUBDIRS = base
+@@ -116,6 +119,7 @@
+ 	settings_cpm.c \
+ 	settings_crt.c \
+ 	settings_default_cart.c \
++	settings_currahspeech.c \
+ 	settings_digimax.c \
+ 	settings_dqbb.c \
+ 	settings_drive.c \
+@@ -289,6 +293,7 @@
+ 	settings_cpm.h \
+ 	settings_crt.h \
+ 	settings_default_cart.h \
++	settings_currahspeech.h \
+ 	settings_digimax.h \
+ 	settings_dqbb.h \
+ 	settings_drive.h \
+diff -ruN a/src/arch/gtk3/widgets/Makefile.in b/src/arch/gtk3/widgets/Makefile.in
+--- a/src/arch/gtk3/widgets/Makefile.in	2026-12-02 13:25:14.258321765 -0500
++++ b/src/arch/gtk3/widgets/Makefile.in	2026-12-02 13:25:26.413616181 -0500
+@@ -1,5 +1,7 @@
+ # Makefile.in generated by automake 1.16.5 from Makefile.am.
+ # @configure_input@
++# Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++# Currah Speech 64 files added by hand (unofficial build, see currahspeech/README.txt).
+ 
+ # Copyright (C) 1994-2021 Free Software Foundation, Inc.
+ 
+@@ -151,7 +153,7 @@
+ 	settings_c64dtvflash.$(OBJEXT) settings_c64memhacks.$(OBJEXT) \
+ 	settings_controlport.$(OBJEXT) settings_cpm.$(OBJEXT) \
+ 	settings_crt.$(OBJEXT) settings_default_cart.$(OBJEXT) \
+-	settings_digimax.$(OBJEXT) settings_dqbb.$(OBJEXT) \
++	settings_currahspeech.$(OBJEXT) settings_digimax.$(OBJEXT) settings_dqbb.$(OBJEXT) \
+ 	settings_drive.$(OBJEXT) settings_ds12c887.$(OBJEXT) \
+ 	settings_easyflash.$(OBJEXT) settings_environment.$(OBJEXT) \
+ 	settings_ethernet.$(OBJEXT) settings_ethernetcart.$(OBJEXT) \
+@@ -278,7 +280,7 @@
+ 	./$(DEPDIR)/settings_controlport.Po \
+ 	./$(DEPDIR)/settings_cpm.Po ./$(DEPDIR)/settings_crt.Po \
+ 	./$(DEPDIR)/settings_default_cart.Po \
+-	./$(DEPDIR)/settings_digimax.Po ./$(DEPDIR)/settings_dqbb.Po \
++	./$(DEPDIR)/settings_currahspeech.Po ./$(DEPDIR)/settings_digimax.Po ./$(DEPDIR)/settings_dqbb.Po \
+ 	./$(DEPDIR)/settings_drive.Po ./$(DEPDIR)/settings_ds12c887.Po \
+ 	./$(DEPDIR)/settings_easyflash.Po \
+ 	./$(DEPDIR)/settings_environment.Po \
+@@ -781,6 +783,7 @@
+ 	settings_cpm.c \
+ 	settings_crt.c \
+ 	settings_default_cart.c \
++	settings_currahspeech.c \
+ 	settings_digimax.c \
+ 	settings_dqbb.c \
+ 	settings_drive.c \
+@@ -954,6 +957,7 @@
+ 	settings_cpm.h \
+ 	settings_crt.h \
+ 	settings_default_cart.h \
++	settings_currahspeech.h \
+ 	settings_digimax.h \
+ 	settings_dqbb.h \
+ 	settings_drive.h \
+diff -ruN a/src/arch/gtk3/widgets/settings_currahspeech.c b/src/arch/gtk3/widgets/settings_currahspeech.c
+--- a/src/arch/gtk3/widgets/settings_currahspeech.c	1969-12-31 19:00:00.000000000 -0500
++++ b/src/arch/gtk3/widgets/settings_currahspeech.c	2026-12-02 13:25:26.411148619 -0500
+@@ -0,0 +1,121 @@
++/** \file   settings_currahspeech.c
++ * \brief   Settings widget for the Currah Speech 64 cartridge
++ *
++ * Written December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI)
++ * for an unofficial VICE 3.10 build with Currah Speech 64 support.
++ *
++ * Controls the following resource(s):
++ *  - CurrahSpeech (x64/x64sc/xscpu64/x128)
++ *  - CurrahSpeechVolume (x64/x64sc/xscpu64/x128)
++ *  - CurrahSpeechClock (x64/x64sc/xscpu64/x128)
++ *  - CurrahSpeechRom (x64/x64sc/xscpu64/x128)
++ *  - CurrahSpeechBasicRom (x64/x64sc/xscpu64/x128)
++ */
++
++/*
++ * This file is part of VICE, the Versatile Commodore Emulator.
++ * See README for copyright notice.
++ *
++ *  This program is free software; you can redistribute it and/or modify
++ *  it under the terms of the GNU General Public License as published by
++ *  the Free Software Foundation; either version 2 of the License, or
++ *  (at your option) any later version.
++ */
++
++#include "vice.h"
++#include <gtk/gtk.h>
++
++#include "cartridge.h"
++#include "vice_gtk3.h"
++
++#include "settings_currahspeech.h"
++
++
++/** \brief  Chip clock choices */
++static const vice_gtk3_radiogroup_entry_t clock_modes[] = {
++    { "C64 dot clock / 2 (as MAME, brighter voice)", 0 },
++    { "Standard SP0256 clock, 3.12 MHz (lower, slower voice)", 1 },
++    VICE_GTK3_RADIOGROUP_ENTRY_LIST_END
++};
++
++
++/** \brief  Create widget to control the Currah Speech 64 cartridge
++ *
++ * \param[in]   parent  parent widget (unused)
++ *
++ * \return  GtkGrid
++ */
++GtkWidget *settings_currahspeech_widget_create(GtkWidget *parent)
++{
++    GtkWidget *grid;
++    GtkWidget *enable;
++    GtkWidget *label;
++    GtkWidget *volume;
++    GtkWidget *clock;
++    GtkWidget *info;
++    GtkWidget *chooser;
++    GtkWidget *bchooser;
++    const char *patterns[] = { "*.bin", "*.rom", NULL };
++
++    grid = gtk_grid_new();
++    gtk_grid_set_column_spacing(GTK_GRID(grid), 16);
++    gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
++
++    enable = carthelpers_create_enable_check_button(CARTRIDGE_NAME_CURRAH_SPEECH,
++                                                    CARTRIDGE_CURRAH_SPEECH);
++    gtk_grid_attach(GTK_GRID(grid), enable, 0, 0, 2, 1);
++
++    label = gtk_label_new("Volume (%)");
++    gtk_widget_set_halign(label, GTK_ALIGN_START);
++    gtk_widget_set_valign(label, GTK_ALIGN_END);
++    volume = vice_gtk3_resource_scale_int_new("CurrahSpeechVolume",
++                                              GTK_ORIENTATION_HORIZONTAL,
++                                              0, 800, 10);
++    vice_gtk3_resource_scale_int_set_marks(volume, 100);
++    gtk_widget_set_hexpand(volume, TRUE);
++    gtk_grid_attach(GTK_GRID(grid), label,  0, 3, 1, 1);
++    gtk_grid_attach(GTK_GRID(grid), volume, 1, 3, 1, 1);
++
++    label = gtk_label_new("Chip clock");
++    gtk_widget_set_halign(label, GTK_ALIGN_START);
++    gtk_widget_set_valign(label, GTK_ALIGN_START);
++    clock = vice_gtk3_resource_radiogroup_new("CurrahSpeechClock",
++                                              clock_modes,
++                                              GTK_ORIENTATION_VERTICAL);
++    gtk_grid_attach(GTK_GRID(grid), label, 0, 4, 1, 1);
++    gtk_grid_attach(GTK_GRID(grid), clock, 1, 4, 1, 1);
++
++    label = gtk_label_new("SP0256-AL2 ROM file");
++    gtk_widget_set_halign(label, GTK_ALIGN_START);
++    chooser = vice_gtk3_resource_filechooser_new("CurrahSpeechRom",
++                                                 GTK_FILE_CHOOSER_ACTION_OPEN);
++    vice_gtk3_resource_filechooser_set_custom_title(chooser,
++            "Select SP0256-AL2 ROM image file (2048 bytes)");
++    vice_gtk3_resource_filechooser_set_filter(chooser, "ROM images", patterns, TRUE);
++    gtk_widget_set_hexpand(chooser, TRUE);
++    gtk_grid_attach(GTK_GRID(grid), label,   0, 1, 1, 1);
++    gtk_grid_attach(GTK_GRID(grid), chooser, 1, 1, 1, 1);
++
++    label = gtk_label_new("Cartridge ROM file");
++    gtk_widget_set_halign(label, GTK_ALIGN_START);
++    bchooser = vice_gtk3_resource_filechooser_new("CurrahSpeechBasicRom",
++                                                  GTK_FILE_CHOOSER_ACTION_OPEN);
++    vice_gtk3_resource_filechooser_set_custom_title(bchooser,
++            "Select Currah Speech 64 cartridge ROM file (8192 bytes)");
++    vice_gtk3_resource_filechooser_set_filter(bchooser, "ROM images", patterns, TRUE);
++    gtk_widget_set_hexpand(bchooser, TRUE);
++    gtk_grid_attach(GTK_GRID(grid), label,    0, 2, 1, 1);
++    gtk_grid_attach(GTK_GRID(grid), bchooser, 1, 2, 1, 1);
++
++    info = gtk_label_new("SP0256-AL2 speech chip at $DE00. Both ROM files are looked for in the C64 folder:\n"
++                         "sp0256-al2.bin (2048 bytes, the speech chip) and currah-speech64.bin (8192 bytes,\n"
++                         "the cartridge ROM \"778R01\" with INIT, SAY, KON, KOFF, BYE and SP%). Without the\n"
++                         "cartridge ROM only the speech chip is there (enough for games like Gryphon)");
++    gtk_widget_set_halign(info, GTK_ALIGN_START);
++    gtk_label_set_line_wrap(GTK_LABEL(info), TRUE);
++    gtk_widget_set_margin_top(info, 8);
++    gtk_grid_attach(GTK_GRID(grid), info, 0, 5, 2, 1);
++
++    gtk_widget_show_all(grid);
++    return grid;
++}
+diff -ruN a/src/arch/gtk3/widgets/settings_currahspeech.h b/src/arch/gtk3/widgets/settings_currahspeech.h
+--- a/src/arch/gtk3/widgets/settings_currahspeech.h	1969-12-31 19:00:00.000000000 -0500
++++ b/src/arch/gtk3/widgets/settings_currahspeech.h	2026-12-02 13:25:26.411446666 -0500
+@@ -0,0 +1,26 @@
++/** \file   settings_currahspeech.h
++ * \brief   Settings widget for the Currah Speech 64 cartridge - header
++ *
++ * Written December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI)
++ * for an unofficial VICE 3.10 build with Currah Speech 64 support.
++ */
++
++/*
++ * This file is part of VICE, the Versatile Commodore Emulator.
++ * See README for copyright notice.
++ *
++ *  This program is free software; you can redistribute it and/or modify
++ *  it under the terms of the GNU General Public License as published by
++ *  the Free Software Foundation; either version 2 of the License, or
++ *  (at your option) any later version.
++ */
++
++#ifndef VICE_SETTINGS_CURRAHSPEECH_H
++#define VICE_SETTINGS_CURRAHSPEECH_H
++
++#include "vice.h"
++#include <gtk/gtk.h>
++
++GtkWidget *settings_currahspeech_widget_create(GtkWidget *parent);
++
++#endif
+diff -ruN a/src/c64/c64mem.c b/src/c64/c64mem.c
+--- a/src/c64/c64mem.c	2026-12-02 13:25:14.258694694 -0500
++++ b/src/c64/c64mem.c	2026-12-02 13:25:26.408141967 -0500
+@@ -1,6 +1,10 @@
+ /*
+  * c64mem.c -- C64 memory handling.
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  * Written by
+  *  Andreas Boose <viceteam@t-online.de>
+  *  Ettore Perazzoli <ettore@comm2000.it>
+@@ -47,6 +51,7 @@
+ #include "c64pla.h"
+ #include "c64ui.h"
+ #include "c64cartmem.h"
++#include "currahspeech.h"
+ #include "cartio.h"
+ #include "cartridge.h"
+ #include "cia.h"
+@@ -816,6 +821,55 @@
+     mem_read_limit_tab[base][index] = limit;
+ }
+ 
++
++/* ------------------------------------------------------------------------- */
++/* Currah Speech 64: the cartridge flips its ROM in and out on every read of
++   $A7F0, whatever is mapped there. Page $A7 gets a read function that sees
++   those reads, and no direct (base pointer) fetch may reach into page $A7. */
++
++static read_func_ptr_t currah_a7_orig[NUM_CONFIGS];
++
++static uint8_t currah_a7_read(uint16_t addr)
++{
++    uint8_t value = currah_a7_orig[mem_config](addr);
++
++    if (addr == 0xa7f0) {
++        currahspeech_a7f0_access();
++    }
++    return value;
++}
++
++static void currah_a7_hook(void)
++{
++    int i, j;
++
++    if (!currahspeech_a7f0_hook_needed()) {
++        return;
++    }
++    for (i = 0; i < NUM_CONFIGS; i++) {
++        currah_a7_orig[i] = mem_read_tab[i][0xa7];
++        mem_read_tab[i][0xa7] = currah_a7_read;
++        mem_read_base_tab[i][0xa7] = NULL;
++        for (j = 0; j <= 0x100; j++) {
++            uint32_t l = mem_read_limit_tab[i][j];
++            unsigned int start = l >> 16, end = l & 0xffff;
++
++            if (l == 0 || start > 0xa7ff || end + 2 < 0xa700) {
++                continue;           /* this span does not touch page $A7 */
++            }
++            if (j < 0xa7) {
++                end = 0xa6fd;       /* stop before page $A7 */
++            } else if (j > 0xa7) {
++                start = 0xa800;     /* start after it */
++            } else {
++                mem_read_limit_tab[i][j] = 0;
++                continue;
++            }
++            mem_read_limit_tab[i][j] = (start <= end) ? ((uint32_t)start << 16) | end : 0;
++        }
++    }
++}
++
+ void mem_initialize_memory(void)
+ {
+     int i, j, k;
+@@ -966,6 +1020,8 @@
+     if (board == BOARD_MAX) {
+         mem_limit_max_init();
+     }
++
++    currah_a7_hook();
+ }
+ 
+ void mem_mmu_translate(unsigned int addr, uint8_t **base, int *start, int *limit)
+diff -ruN a/src/c64/c64memsc.c b/src/c64/c64memsc.c
+--- a/src/c64/c64memsc.c	2026-12-02 13:25:14.258926500 -0500
++++ b/src/c64/c64memsc.c	2026-12-02 13:25:26.408456650 -0500
+@@ -1,6 +1,10 @@
+ /*
+  * c64memsc.c -- C64 memory handling for x64sc.
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  * Written by
+  *  Andreas Boose <viceteam@t-online.de>
+  *  Ettore Perazzoli <ettore@comm2000.it>
+@@ -47,6 +51,7 @@
+ #include "c64pla.h"
+ #include "c64ui.h"
+ #include "c64cartmem.h"
++#include "currahspeech.h"
+ #include "cartio.h"
+ #include "cartridge.h"
+ #include "cia.h"
+@@ -771,6 +776,55 @@
+     mem_read_limit_tab[base][index] = limit;
+ }
+ 
++
++/* ------------------------------------------------------------------------- */
++/* Currah Speech 64: the cartridge flips its ROM in and out on every read of
++   $A7F0, whatever is mapped there. Page $A7 gets a read function that sees
++   those reads, and no direct (base pointer) fetch may reach into page $A7. */
++
++static read_func_ptr_t currah_a7_orig[NUM_CONFIGS];
++
++static uint8_t currah_a7_read(uint16_t addr)
++{
++    uint8_t value = currah_a7_orig[mem_config](addr);
++
++    if (addr == 0xa7f0) {
++        currahspeech_a7f0_access();
++    }
++    return value;
++}
++
++static void currah_a7_hook(void)
++{
++    int i, j;
++
++    if (!currahspeech_a7f0_hook_needed()) {
++        return;
++    }
++    for (i = 0; i < NUM_CONFIGS; i++) {
++        currah_a7_orig[i] = mem_read_tab[i][0xa7];
++        mem_read_tab[i][0xa7] = currah_a7_read;
++        mem_read_base_tab[i][0xa7] = NULL;
++        for (j = 0; j <= 0x100; j++) {
++            uint32_t l = mem_read_limit_tab[i][j];
++            unsigned int start = l >> 16, end = l & 0xffff;
++
++            if (l == 0 || start > 0xa7ff || end + 2 < 0xa700) {
++                continue;           /* this span does not touch page $A7 */
++            }
++            if (j < 0xa7) {
++                end = 0xa6fd;       /* stop before page $A7 */
++            } else if (j > 0xa7) {
++                start = 0xa800;     /* start after it */
++            } else {
++                mem_read_limit_tab[i][j] = 0;
++                continue;
++            }
++            mem_read_limit_tab[i][j] = (start <= end) ? ((uint32_t)start << 16) | end : 0;
++        }
++    }
++}
++
+ void mem_initialize_memory(void)
+ {
+     int i, j;
+@@ -926,6 +980,8 @@
+     if (board == BOARD_MAX) {
+         mem_limit_max_init();
+     }
++
++    currah_a7_hook();
+ }
+ 
+ void mem_mmu_translate(unsigned int addr, uint8_t **base, int *start, int *limit)
+diff -ruN a/src/c64/cart/Makefile.am b/src/c64/cart/Makefile.am
+--- a/src/c64/cart/Makefile.am	2026-12-02 13:25:14.259141436 -0500
++++ b/src/c64/cart/Makefile.am	2026-12-02 13:25:26.413181660 -0500
+@@ -1,3 +1,6 @@
++# Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++# Currah Speech 64 files added (unofficial build, see currahspeech/README.txt).
++
+ AM_CPPFLAGS = \
+ 	@VICE_CPPFLAGS@ \
+ 	@ARCH_INCLUDES@ \
+@@ -236,6 +239,8 @@
+ 	c64acia1.c \
+ 	cs8900io.c \
+ 	cs8900io.h \
++	currahspeech.c \
++	currahspeech.h \
+ 	digimax.c \
+ 	digimax.h \
+ 	ds12c887rtc.c \
+diff -ruN a/src/c64/cart/Makefile.in b/src/c64/cart/Makefile.in
+--- a/src/c64/cart/Makefile.in	2026-12-02 13:25:14.259267743 -0500
++++ b/src/c64/cart/Makefile.in	2026-12-02 13:25:26.414412403 -0500
+@@ -1,5 +1,7 @@
+ # Makefile.in generated by automake 1.16.5 from Makefile.am.
+ # @configure_input@
++# Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++# Currah Speech 64 files added by hand (unofficial build, see currahspeech/README.txt).
+ 
+ # Copyright (C) 1994-2021 Free Software Foundation, Inc.
+ 
+@@ -156,9 +158,9 @@
+ libc64commoncart_a_AR = $(AR) $(ARFLAGS)
+ libc64commoncart_a_LIBADD =
+ am_libc64commoncart_a_OBJECTS = c64acia1.$(OBJEXT) cs8900io.$(OBJEXT) \
+-	digimax.$(OBJEXT) ds12c887rtc.$(OBJEXT) ethernetcart.$(OBJEXT) \
+-	georam.$(OBJEXT) sfx_soundexpander.$(OBJEXT) \
+-	sfx_soundsampler.$(OBJEXT)
++	currahspeech.$(OBJEXT) digimax.$(OBJEXT) ds12c887rtc.$(OBJEXT) \
++	ethernetcart.$(OBJEXT) georam.$(OBJEXT) \
++	sfx_soundexpander.$(OBJEXT) sfx_soundsampler.$(OBJEXT)
+ libc64commoncart_a_OBJECTS = $(am_libc64commoncart_a_OBJECTS)
+ AM_V_P = $(am__v_P_@AM_V@)
+ am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
+@@ -188,15 +190,16 @@
+ 	./$(DEPDIR)/clockport-mp3at64.Po \
+ 	./$(DEPDIR)/clockport-rrnet.Po ./$(DEPDIR)/clockport.Po \
+ 	./$(DEPDIR)/comal80.Po ./$(DEPDIR)/cpmcart.Po \
+-	./$(DEPDIR)/cs8900io.Po ./$(DEPDIR)/daa.Po \
+-	./$(DEPDIR)/debugcart.Po ./$(DEPDIR)/delaep256.Po \
+-	./$(DEPDIR)/delaep64.Po ./$(DEPDIR)/delaep7x8.Po \
+-	./$(DEPDIR)/diashowmaker.Po ./$(DEPDIR)/digimax.Po \
+-	./$(DEPDIR)/dinamic.Po ./$(DEPDIR)/dqbb.Po \
+-	./$(DEPDIR)/drean.Po ./$(DEPDIR)/ds12c887rtc.Po \
+-	./$(DEPDIR)/easycalc.Po ./$(DEPDIR)/easyflash.Po \
+-	./$(DEPDIR)/epyxfastload.Po ./$(DEPDIR)/ethernetcart.Po \
+-	./$(DEPDIR)/exos.Po ./$(DEPDIR)/expert.Po ./$(DEPDIR)/final.Po \
++	./$(DEPDIR)/cs8900io.Po ./$(DEPDIR)/currahspeech.Po \
++	./$(DEPDIR)/daa.Po ./$(DEPDIR)/debugcart.Po \
++	./$(DEPDIR)/delaep256.Po ./$(DEPDIR)/delaep64.Po \
++	./$(DEPDIR)/delaep7x8.Po ./$(DEPDIR)/diashowmaker.Po \
++	./$(DEPDIR)/digimax.Po ./$(DEPDIR)/dinamic.Po \
++	./$(DEPDIR)/dqbb.Po ./$(DEPDIR)/drean.Po \
++	./$(DEPDIR)/ds12c887rtc.Po ./$(DEPDIR)/easycalc.Po \
++	./$(DEPDIR)/easyflash.Po ./$(DEPDIR)/epyxfastload.Po \
++	./$(DEPDIR)/ethernetcart.Po ./$(DEPDIR)/exos.Po \
++	./$(DEPDIR)/expert.Po ./$(DEPDIR)/final.Po \
+ 	./$(DEPDIR)/final3.Po ./$(DEPDIR)/finalplus.Po \
+ 	./$(DEPDIR)/formel64.Po ./$(DEPDIR)/freezeframe.Po \
+ 	./$(DEPDIR)/freezeframe2.Po ./$(DEPDIR)/freezemachine.Po \
+@@ -737,6 +740,8 @@
+ 	c64acia1.c \
+ 	cs8900io.c \
+ 	cs8900io.h \
++	currahspeech.c \
++	currahspeech.h \
+ 	digimax.c \
+ 	digimax.h \
+ 	ds12c887rtc.c \
+@@ -833,6 +838,7 @@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/comal80.Po@am__quote@ # am--include-marker
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cpmcart.Po@am__quote@ # am--include-marker
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cs8900io.Po@am__quote@ # am--include-marker
++@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/currahspeech.Po@am__quote@ # am--include-marker
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/daa.Po@am__quote@ # am--include-marker
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/debugcart.Po@am__quote@ # am--include-marker
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/delaep256.Po@am__quote@ # am--include-marker
+@@ -1087,6 +1093,7 @@
+ 	-rm -f ./$(DEPDIR)/comal80.Po
+ 	-rm -f ./$(DEPDIR)/cpmcart.Po
+ 	-rm -f ./$(DEPDIR)/cs8900io.Po
++	-rm -f ./$(DEPDIR)/currahspeech.Po
+ 	-rm -f ./$(DEPDIR)/daa.Po
+ 	-rm -f ./$(DEPDIR)/debugcart.Po
+ 	-rm -f ./$(DEPDIR)/delaep256.Po
+@@ -1242,6 +1249,7 @@
+ 	-rm -f ./$(DEPDIR)/comal80.Po
+ 	-rm -f ./$(DEPDIR)/cpmcart.Po
+ 	-rm -f ./$(DEPDIR)/cs8900io.Po
++	-rm -f ./$(DEPDIR)/currahspeech.Po
+ 	-rm -f ./$(DEPDIR)/daa.Po
+ 	-rm -f ./$(DEPDIR)/debugcart.Po
+ 	-rm -f ./$(DEPDIR)/delaep256.Po
+diff -ruN a/src/c64/cart/c64carthooks.c b/src/c64/cart/c64carthooks.c
+--- a/src/c64/cart/c64carthooks.c	2026-12-02 13:25:14.259669206 -0500
++++ b/src/c64/cart/c64carthooks.c	2026-12-02 13:25:26.408984414 -0500
+@@ -1,6 +1,10 @@
+ /*
+  * c64carthooks.c - C64 cartridge emulation.
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  * Written by
+  *  Andreas Boose <viceteam@t-online.de>
+  *  groepaz <groepaz@gmx.net>
+@@ -81,6 +85,7 @@
+ #include "delaep7x8.h"
+ #include "diashowmaker.h"
+ #include "digimax.h"
++#include "currahspeech.h"
+ #include "dinamic.h"
+ #include "dqbb.h"
+ #include "drean.h"
+@@ -522,6 +527,7 @@
+         || aciacart_cmdline_options_init() < 0
+ #endif
+         || digimax_cmdline_options_init() < 0
++        || currahspeech_cmdline_options_init() < 0
+         || ds12c887rtc_cmdline_options_init() < 0
+         || georam_cmdline_options_init() < 0
+         || reu_cmdline_options_init() < 0
+@@ -584,6 +590,7 @@
+         || ramcart_resources_init() < 0
+         /* "IO Slot" */
+         || digimax_resources_init() < 0
++        || currahspeech_resources_init() < 0
+         || ds12c887rtc_resources_init() < 0
+         || georam_resources_init() < 0
+ #ifdef HAVE_MIDI
+@@ -635,6 +642,7 @@
+ {
+     /* "IO Slot" */
+     digimax_resources_shutdown();
++    currahspeech_resources_shutdown();
+     ds12c887rtc_resources_shutdown();
+     georam_resources_shutdown();
+ #ifdef HAVE_MIDI
+@@ -731,6 +739,9 @@
+     if (tpi_cart_enabled()) {
+         return CARTRIDGE_IEEE488;
+     }
++    if (currahspeech_cart_enabled()) {
++        return CARTRIDGE_CURRAH_SPEECH;
++    }
+     if (ieeeflash64_cart_enabled()) {
+         return CARTRIDGE_IEEEFLASH64;
+     }
+@@ -790,6 +801,8 @@
+         /* "I/O Slot" */
+         case CARTRIDGE_DIGIMAX:
+             return digimax_cart_enabled();
++        case CARTRIDGE_CURRAH_SPEECH:
++            return currahspeech_cart_enabled();
+         case CARTRIDGE_DS12C887RTC:
+             return ds12c887rtc_cart_enabled();
+         case CARTRIDGE_GEORAM:
+@@ -1503,6 +1516,9 @@
+         case CARTRIDGE_DIGIMAX:
+             digimax_enable();
+             break;
++        case CARTRIDGE_CURRAH_SPEECH:
++            currahspeech_enable();
++            break;
+         case CARTRIDGE_DS12C887RTC:
+             ds12c887rtc_enable();
+             break;
+@@ -1604,6 +1620,9 @@
+         case CARTRIDGE_DIGIMAX:
+             digimax_disable();
+             break;
++        case CARTRIDGE_CURRAH_SPEECH:
++            currahspeech_disable();
++            break;
+         case CARTRIDGE_DS12C887RTC:
+             ds12c887rtc_disable();
+             break;
+@@ -1681,6 +1700,7 @@
+     ramcart_detach();
+     /* "io Slot" */
+     digimax_detach();
++    currahspeech_detach();
+     ds12c887rtc_detach();
+     georam_detach();
+ #ifdef HAVE_MIDI
+@@ -1745,6 +1765,9 @@
+         case CARTRIDGE_DIGIMAX:
+             digimax_detach();
+             break;
++        case CARTRIDGE_CURRAH_SPEECH:
++            currahspeech_detach();
++            break;
+         case CARTRIDGE_DS12C887RTC:
+             ds12c887rtc_detach();
+             break;
+@@ -2373,6 +2396,8 @@
+         mmc64_config_init(&export_passthrough);
+     } else if (tpi_cart_enabled()) {
+         tpi_config_init(&export_passthrough);
++    } else if (currahspeech_cart_enabled()) {
++        currahspeech_config_init(&export_passthrough);
+     } else if (ramlink_cart_enabled()) {
+         ramlink_config_init(&export_passthrough);
+     } else if (ieeeflash64_cart_enabled()) {
+@@ -2397,6 +2422,9 @@
+     if (digimax_cart_enabled()) {
+         digimax_reset();
+     }
++    if (currahspeech_cart_enabled()) {
++        currahspeech_reset();
++    }
+     if (ds12c887rtc_cart_enabled()) {
+         ds12c887rtc_reset();
+     }
+@@ -3114,6 +3142,7 @@
+ {
+     DBG(("cartridge_sound_chip_init"));
+     digimax_sound_chip_init();
++    currahspeech_sound_chip_init();
+     sfx_soundsampler_sound_chip_init();
+     sfx_soundexpander_sound_chip_init();
+     magicvoice_sound_chip_init();
+@@ -3179,6 +3208,10 @@
+         if ((res = tpi_mmu_translate(addr, base, start, limit)) == CART_READ_VALID) {
+             return;
+         }
++    } else if (currahspeech_cart_enabled()) {
++        if ((res = currahspeech_mmu_translate(addr, base, start, limit)) == CART_READ_VALID) {
++            return;
++        }
+     } else if (ieeeflash64_cart_enabled()) {
+         if ((res = ieeeflash64_mmu_translate(addr, base, start, limit)) == CART_READ_VALID) {
+             return;
+diff -ruN a/src/c64/cart/c64cartmem.c b/src/c64/cart/c64cartmem.c
+--- a/src/c64/cart/c64cartmem.c	2026-12-02 13:25:14.260186721 -0500
++++ b/src/c64/cart/c64cartmem.c	2026-12-02 13:25:26.409583170 -0500
+@@ -1,6 +1,10 @@
+ /*
+  * c64cartmem.c -- C64 cartridge emulation, memory handling.
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  * Written by
+  *  Andreas Boose <viceteam@t-online.de>
+  *
+@@ -97,6 +101,7 @@
+ #include "magicdesk.h"
+ #include "magicformel.h"
+ #include "magicvoice.h"
++#include "currahspeech.h"
+ #include "maxbasic.h"
+ #include "megabyter.h"
+ #include "mikroass.h"
+@@ -338,6 +343,9 @@
+         case CARTRIDGE_IEEE488:
+             tpi_passthrough_changed(&export_passthrough);
+             break;
++        case CARTRIDGE_CURRAH_SPEECH:
++            currahspeech_passthrough_changed(&export_passthrough);
++            break;
+         case CARTRIDGE_IEEEFLASH64:
+             ieeeflash64_passthrough_changed(&export_passthrough);
+             break;
+@@ -769,6 +777,10 @@
+         if ((res = tpi_roml_read(addr, &value)) == CART_READ_VALID) {
+             return value;
+         }
++    } else if (currahspeech_cart_enabled()) {
++        if ((res = currahspeech_roml_read(addr, &value)) == CART_READ_VALID) {
++            return value;
++        }
+     } else if (ieeeflash64_cart_enabled()) {
+         /* fake ultimax hack */
+         return mem_read_without_ultimax(addr);
+@@ -1016,6 +1028,11 @@
+             return value;
+         }
+     }
++    if (currahspeech_cart_enabled()) {
++        if ((res = currahspeech_romh_read(addr, &value)) == CART_READ_VALID) {
++            return value;
++        }
++    }
+     if (ieeeflash64_cart_enabled()) {
+         /* fake ultimax hack */
+         res = CART_READ_C64MEM;
+@@ -2572,6 +2589,10 @@
+         if ((res = tpi_peek_mem(addr, &value)) == CART_READ_VALID) {
+             return value;
+         }
++    } else if (currahspeech_cart_enabled()) {
++        if ((res = currahspeech_peek_mem(addr, &value)) == CART_READ_VALID) {
++            return value;
++        }
+     } else if (ieeeflash64_cart_enabled()) {
+         if ((res = ieeeflash64_peek_mem(addr, &value)) == CART_READ_VALID) {
+             return value;
+diff -ruN a/src/c64/cart/currahspeech.c b/src/c64/cart/currahspeech.c
+--- a/src/c64/cart/currahspeech.c	1969-12-31 19:00:00.000000000 -0500
++++ b/src/c64/cart/currahspeech.c	2026-12-02 13:25:26.411623973 -0500
+@@ -0,0 +1,650 @@
++/*
++ * currahspeech.c - Currah Speech 64 cartridge emulation (SP0256-AL2).
++ *
++ * Written December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI)
++ * for an unofficial VICE 3.10 build with Currah Speech 64 support.
++ *
++ * I/O model follows MAME's c64 currah_speech.cpp (Curt Coder):
++ *   write $DE00-$DEFF : allophone = data & $3f, A0 selects the
++ *                       oscillator divider (dotclock/2 or /4),
++ *                       data bit 7 = intonation (high pitch)
++ *   read  $DE00-$DEFF : bit 7 = SP0256 SBY (1 = idle, ready)
++ * The cartridge's own 8K ROM (GI R09864 "778R01": INIT, SAY, KON, KOFF,
++ * BYE, SP%) is loaded from a file (CurrahSpeechBasicRom). As MAME has it,
++ * the cartridge ties !GAME and !EXROM together and flips them on every
++ * read of $A7F0, whatever is mapped there: then it is a 16K cartridge and
++ * the ROM appears at $A000 (ROMH). BASIC's statement loop reads $A7F0 (the
++ * operand of SBC #$80 at $A7EF) for every statement, so the ROM, which
++ * has SEI:JMP $A000 at $A7F1, gets control there; it reads $A7F0 itself to
++ * hand back to BASIC. ROML is not driven: reads of $8000-$9FFF in that
++ * moment see the open bus. Without the ROM file the cartridge works as
++ * before: only the speech chip at $DE00.
++ *
++ * SP0256 core: jzIntv (J. Zbiciak), see currahspeechcore.c.
++ * The SP0256-AL2 mask ROM (2048 bytes, CRC32 b504ac15) is loaded from the
++ * file named by the CurrahSpeechRom resource (default "sp0256-al2.bin"),
++ * searched like other system ROMs (machine directory, then C64).
++ *
++ * This file is part of VICE, the Versatile Commodore Emulator.
++ * See README for copyright notice.
++ *
++ *  This program is free software; you can redistribute it and/or modify
++ *  it under the terms of the GNU General Public License as published by
++ *  the Free Software Foundation; either version 2 of the License, or
++ *  (at your option) any later version.
++ *
++ *  This program is distributed in the hope that it will be useful,
++ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
++ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ *  GNU General Public License for more details.
++ */
++
++#include "vice.h"
++
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#include "cartio.h"
++#include "cartridge.h"
++#include "c64cart.h"
++#define CARTRIDGE_INCLUDE_SLOT0_API
++#include "c64cartsystem.h"
++#undef CARTRIDGE_INCLUDE_SLOT0_API
++#include "cmdline.h"
++#include "crc32.h"
++#include "log.h"
++#include "sysfile.h"
++#include "util.h"
++#include "currahspeech.h"
++#include "export.h"
++#include "lib.h"
++#include "machine.h"
++#include "maincpu.h"
++#include "monitor.h"
++#include "resources.h"
++#include "sound.h"
++#include "types.h"
++#include "vicii-phi1.h"
++
++#if defined(__GNUC__)
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wunused-function"
++#pragma GCC diagnostic ignored "-Wunused-variable"
++#pragma GCC diagnostic ignored "-Wshadow"
++#pragma GCC diagnostic ignored "-Wmisleading-indentation"
++#endif
++#include "currahspeechcore.c"
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif
++
++/* ---------------------------------------------------------------------*/
++/* timing / sample buffer                                                */
++
++#define CS_RING_SIZE  16384
++#define CS_RING_MASK  (CS_RING_SIZE - 1)
++
++static int16_t cs_ring[CS_RING_SIZE];
++static unsigned int cs_wr = 0, cs_rd = 0;
++static int16_t cs_last = 0;
++
++static CLOCK cs_clk = 0;          /* CPU clock the chip has been run up to */
++static uint64_t cs_phase = 0;     /* accumulated chip clock * cpu_hz units */
++static int cs_voice = 0;          /* A0 of last write: 0 = dotclock/2, 1 = /4 */
++static int cs_inton = 0;          /* bit 7 of last write */
++static int cs_volume = 300;       /* percent */
++static int cs_clock_mode = 0;     /* 0 = dot clock /2 (MAME), 1 = standard 3.12 MHz */
++
++static int currahspeech_enabled = 0;
++
++#define CS_ROM_SIZE   2048
++#define CS_ROM_CRC32  0xb504ac15
++
++/* the chip maps its 2K ROM in a 4K page; the upper half reads as 0 */
++static uint8_t cs_rom[4096];
++static char *cs_rom_name = NULL;
++static log_t cs_log = LOG_DEFAULT;
++
++static int cs_load_rom(const char *name)
++{
++    uint32_t crc;
++
++    if (cs_log == LOG_DEFAULT) {
++        cs_log = log_open("CurrahSpeech");
++    }
++    memset(cs_rom, 0, sizeof(cs_rom));
++    if (name == NULL || *name == 0) {
++        log_error(cs_log, "Currah Speech 64: no SP0256-AL2 ROM file set.");
++        return -1;
++    }
++    if (sysfile_load(name, machine_name, cs_rom, CS_ROM_SIZE, CS_ROM_SIZE) < 0
++        && sysfile_load(name, "C64", cs_rom, CS_ROM_SIZE, CS_ROM_SIZE) < 0) {
++        log_error(cs_log, "Currah Speech 64: cannot load SP0256-AL2 ROM '%s' (2048 bytes).", name);
++        memset(cs_rom, 0, sizeof(cs_rom));
++        return -1;
++    }
++    crc = crc32_buf((const char *)cs_rom, CS_ROM_SIZE);
++    if (crc != CS_ROM_CRC32) {
++        log_warning(cs_log, "Currah Speech 64: ROM '%s' has CRC32 %08x, expected %08x (SP0256-AL2).",
++                    name, (unsigned int)crc, (unsigned int)CS_ROM_CRC32);
++    }
++    return 0;
++}
++
++/* chip clock in Hz.  dotclock = 8 * cpu clock on C64 (PAL and NTSC). */
++static uint64_t cs_chip_hz(uint64_t cpu_hz)
++{
++    uint64_t hz;
++
++    if (cs_clock_mode == 1) {
++        hz = cs_voice ? 1560000 : 3120000;
++    } else {
++        hz = (cpu_hz * 8) / (cs_voice ? 4 : 2);
++    }
++    if (cs_inton) {
++        /* MAME leaves intonation as a TODO; use the ratio of the two
++           oscillators measured on Currah's Spectrum uSpeech (3.26/3.05). */
++        hz = hz * 3260 / 3050;
++    }
++    return hz;
++}
++
++/* run the SP0256 up to the current CPU clock, 1 sample per 312 chip clocks */
++static void cs_catch_up(void)
++{
++    CLOCK now = maincpu_clk;
++    uint64_t cpu_hz, step, chz;
++    CLOCK d;
++
++    if (now <= cs_clk) {
++        cs_clk = now;
++        return;
++    }
++    d = now - cs_clk;
++    cs_clk = now;
++
++    cpu_hz = (uint64_t)machine_get_cycles_per_second();
++    if (cpu_hz == 0) {
++        return;
++    }
++    if (d > cpu_hz) {          /* more than a second idle: don't grind */
++        d = cpu_hz;
++    }
++    chz = cs_chip_hz(cpu_hz);
++    step = cpu_hz * 312;       /* phase units per chip sample */
++    cs_phase += (uint64_t)d * chz;
++
++    while (cs_phase >= step) {
++        int s;
++        cs_phase -= step;
++        s = sp0256_getNextSample() * cs_volume / 100;
++        /* the SP0256's glottal pulses are tall, narrow spikes: soft-limit
++           them so the speech can be loud without hard clipping */
++        s = (int)((double)s / (1.0 + (s < 0 ? -s : s) / 49152.0));
++        if (s > 32767) {
++            s = 32767;
++        } else if (s < -32768) {
++            s = -32768;
++        }
++        cs_ring[cs_wr & CS_RING_MASK] = (int16_t)s;
++        cs_wr++;
++        if (cs_wr - cs_rd > CS_RING_SIZE) {
++            cs_rd = cs_wr - CS_RING_SIZE;
++        }
++    }
++}
++
++static int cs_sby(void)
++{
++    return (intellivoice.halted && intellivoice.lrq) ? 1 : 0;
++}
++
++static void cs_chip_reset(void)
++{
++    ivoice_init(cs_rom);
++    cs_wr = cs_rd = 0;
++    cs_last = 0;
++    cs_phase = 0;
++    cs_voice = 0;
++    cs_inton = 0;
++    cs_clk = maincpu_clk;
++}
++
++/* ---------------------------------------------------------------------*/
++/* the cartridge ROM ($A000 while !GAME/!EXROM are pulled)               */
++
++#define CS_BROM_SIZE  0x2000
++
++static uint8_t cs_brom[CS_BROM_SIZE];
++static int cs_brom_loaded = 0;
++static char *cs_brom_name = NULL;
++static int cs_rom_on = 0;               /* !GAME and !EXROM pulled */
++static int cs_extgame = 0, cs_extexrom = 0;   /* cartridge behind (passthrough) */
++
++static int cs_load_brom(const char *name)
++{
++    if (cs_log == LOG_DEFAULT) {
++        cs_log = log_open("CurrahSpeech");
++    }
++    cs_brom_loaded = 0;
++    if (name == NULL || *name == 0) {
++        return -1;
++    }
++    if (sysfile_load(name, machine_name, cs_brom, CS_BROM_SIZE, CS_BROM_SIZE) < 0
++        && sysfile_load(name, "C64", cs_brom, CS_BROM_SIZE, CS_BROM_SIZE) < 0) {
++        log_warning(cs_log, "Currah Speech 64: no cartridge ROM '%s' (8192 bytes): "
++                    "speech chip only, no INIT/SAY commands.", name);
++        return -1;
++    }
++    cs_brom_loaded = 1;
++    return 0;
++}
++
++/* the memory configuration the cartridge asks for */
++static void cs_map(void)
++{
++    if (cs_rom_on) {
++        cart_config_changed_slot0(CMODE_16KGAME, CMODE_16KGAME, CMODE_READ);
++    } else {
++        uint8_t mode = (uint8_t)(((cs_extexrom ^ 1) << 1) | cs_extgame);
++        cart_config_changed_slot0(mode, mode, CMODE_READ);
++    }
++}
++
++/* called by the C64 memory code for every read of $A7F0 */
++void currahspeech_a7f0_access(void)
++{
++    cs_rom_on ^= 1;
++    cs_map();
++}
++
++/* the memory code puts its $A7F0 hook in only when this says so */
++int currahspeech_a7f0_hook_needed(void)
++{
++    return currahspeech_enabled && cs_brom_loaded;
++}
++
++int currahspeech_roml_read(uint16_t addr, uint8_t *value)
++{
++    if (cs_rom_on) {
++        *value = vicii_read_phi1();     /* ROML is not driven */
++        return CART_READ_VALID;
++    }
++    return CART_READ_THROUGH;
++}
++
++int currahspeech_romh_read(uint16_t addr, uint8_t *value)
++{
++    if (cs_rom_on) {
++        *value = cs_brom[addr & 0x1fff];
++        return CART_READ_VALID;
++    }
++    return CART_READ_THROUGH;
++}
++
++int currahspeech_peek_mem(uint16_t addr, uint8_t *value)
++{
++    if (cs_rom_on && addr >= 0xa000 && addr <= 0xbfff) {
++        *value = cs_brom[addr & 0x1fff];
++        return CART_READ_VALID;
++    }
++    return CART_READ_THROUGH;
++}
++
++int currahspeech_mmu_translate(unsigned int addr, uint8_t **base, int *start, int *limit)
++{
++    if (cs_rom_on && addr >= 0x8000 && addr <= 0xbfff) {
++        *base = NULL;                   /* every fetch through the read functions */
++        *start = 0;
++        *limit = 0;
++        return CART_READ_VALID;
++    }
++    return CART_READ_THROUGH;
++}
++
++void currahspeech_passthrough_changed(export_t *ex)
++{
++    cs_extgame = ex->game;
++    cs_extexrom = ex->exrom;
++    if (!cs_rom_on) {
++        cs_map();
++    }
++}
++
++void currahspeech_config_init(export_t *ex)
++{
++    cs_extgame = ex->game;
++    cs_extexrom = ex->exrom;
++    cs_rom_on = 0;                      /* off at power-on and reset */
++    cs_map();
++}
++
++/* ---------------------------------------------------------------------*/
++/* I/O                                                                   */
++
++static void currahspeech_io_store(uint16_t addr, uint8_t value)
++{
++    cs_catch_up();
++    cs_voice = addr & 1;
++    cs_inton = (value >> 7) & 1;
++    sp0256_sendCommand(value & 0x3f);
++}
++
++static uint8_t currahspeech_io_read(uint16_t addr)
++{
++    cs_catch_up();
++    return (uint8_t)(cs_sby() << 7);
++}
++
++static uint8_t currahspeech_io_peek(uint16_t addr)
++{
++    return (uint8_t)(cs_sby() << 7);
++}
++
++static int currahspeech_io_dump(void)
++{
++    mon_out("SP0256-AL2: %s, ALD %s, divider /%d, intonation %s\n",
++            intellivoice.halted ? "halted" : "speaking",
++            intellivoice.lrq ? "free" : "pending",
++            cs_voice ? 4 : 2, cs_inton ? "high" : "low");
++    return 0;
++}
++
++static io_source_t currahspeech_device = {
++    CARTRIDGE_NAME_CURRAH_SPEECH, /* name of the device */
++    IO_DETACH_RESOURCE,           /* use resource to detach the device when involved in a read-collision */
++    "CurrahSpeech",               /* resource to set to '0' */
++    0xde00, 0xdeff, 0xff,         /* range for the device */
++    1,                            /* read is always valid */
++    currahspeech_io_store,        /* store function */
++    NULL,                         /* NO poke function */
++    currahspeech_io_read,         /* read function */
++    currahspeech_io_peek,         /* peek function */
++    currahspeech_io_dump,         /* device state information dump function */
++    CARTRIDGE_CURRAH_SPEECH,      /* cartridge ID */
++    IO_PRIO_NORMAL,               /* normal priority */
++    0,                            /* insertion order, gets filled in by the registration function */
++    IO_MIRROR_NONE                /* NO mirroring */
++};
++
++static io_source_list_t *currahspeech_list_item = NULL;
++
++static export_resource_t export_res = {
++    CARTRIDGE_NAME_CURRAH_SPEECH, 1, 1, &currahspeech_device, NULL, CARTRIDGE_CURRAH_SPEECH
++};
++
++/* ---------------------------------------------------------------------*/
++/* sound chip                                                            */
++
++static int cs_sound_machine_init(sound_t *psid, int speed, int cycles_per_sec)
++{
++    return 1;
++}
++
++static int cs_sound_machine_cycle_based(void)
++{
++    return 0;
++}
++
++static int cs_sound_machine_channels(void)
++{
++    return 1;
++}
++
++#ifdef SOUND_SYSTEM_FLOAT
++static int cs_sound_machine_calculate_samples(sound_t **psid, float *pbuf, int nr, int scc, CLOCK *delta_t)
++{
++    unsigned int avail, i;
++
++    cs_catch_up();
++    avail = cs_wr - cs_rd;
++    for (i = 0; i < (unsigned int)nr; i++) {
++        if (avail) {
++            cs_last = cs_ring[(cs_rd + (unsigned int)(((uint64_t)i * avail) / (unsigned int)nr)) & CS_RING_MASK];
++        }
++        pbuf[i] = cs_last / 32767.0f;
++    }
++    cs_rd = cs_wr;
++    return nr;
++}
++#else
++static int cs_sound_machine_calculate_samples(sound_t **psid, int16_t *pbuf, int nr, int soc, int scc, CLOCK *delta_t)
++{
++    unsigned int avail, i;
++
++    cs_catch_up();
++    avail = cs_wr - cs_rd;
++    for (i = 0; i < (unsigned int)nr; i++) {
++        if (avail) {
++            /* spread the chip samples produced since the last call over
++               this output block (nearest neighbour resampling) */
++            cs_last = cs_ring[(cs_rd + (unsigned int)(((uint64_t)i * avail) / (unsigned int)nr)) & CS_RING_MASK];
++        }
++        pbuf[i * soc] = sound_audio_mix(pbuf[i * soc], cs_last);
++        if (soc == SOUND_OUTPUT_STEREO) {
++            pbuf[i * soc + 1] = sound_audio_mix(pbuf[i * soc + 1], cs_last);
++        }
++    }
++    cs_rd = cs_wr;
++    /* let the output decay to silence if nothing is speaking */
++    if (!avail) {
++        cs_last = 0;
++    }
++    return nr;
++}
++#endif
++
++static void cs_sound_machine_store(sound_t *psid, uint16_t addr, uint8_t val)
++{
++}
++
++static uint8_t cs_sound_machine_read(sound_t *psid, uint16_t addr)
++{
++    return 0;
++}
++
++static void cs_sound_reset(sound_t *psid, CLOCK cpu_clk)
++{
++}
++
++#ifdef SOUND_SYSTEM_FLOAT
++static sound_chip_mixing_spec_t cs_sound_mixing_spec[SOUND_CHIP_CHANNELS_MAX] = {
++    { 100, 100 }
++};
++#endif
++
++static sound_chip_t currahspeech_sound_chip = {
++    NULL,                               /* NO sound chip open function */
++    cs_sound_machine_init,              /* sound chip init function */
++    NULL,                               /* NO sound chip close function */
++    cs_sound_machine_calculate_samples, /* sound chip calculate samples function */
++    cs_sound_machine_store,             /* sound chip store function */
++    cs_sound_machine_read,              /* sound chip read function */
++    cs_sound_reset,                     /* sound chip reset function */
++    cs_sound_machine_cycle_based,       /* NOT cycle based */
++    cs_sound_machine_channels,          /* 1 channel */
++#ifdef SOUND_SYSTEM_FLOAT
++    cs_sound_mixing_spec,
++#endif
++    0                                   /* enabled flag */
++};
++
++static uint16_t currahspeech_sound_chip_offset = 0;
++
++void currahspeech_sound_chip_init(void)
++{
++    currahspeech_sound_chip_offset = sound_chip_register(&currahspeech_sound_chip);
++}
++
++/* ---------------------------------------------------------------------*/
++
++int currahspeech_cart_enabled(void)
++{
++    return currahspeech_enabled;
++}
++
++void currahspeech_reset(void)
++{
++    if (currahspeech_enabled) {
++        cs_chip_reset();
++        cs_rom_on = 0;
++    }
++}
++
++static int set_currahspeech_enabled(int value, void *param)
++{
++    int val = value ? 1 : 0;
++
++    if (!currahspeech_enabled && val) {
++        if (cs_load_rom(cs_rom_name) < 0) {
++            return -1;
++        }
++        cs_load_brom(cs_brom_name);
++        if (export_add(&export_res) < 0) {
++            return -1;
++        }
++        currahspeech_list_item = io_source_register(&currahspeech_device);
++        cs_chip_reset();
++        currahspeech_enabled = 1;
++        currahspeech_sound_chip.chip_enabled = 1;
++        cs_rom_on = 0;
++        cart_power_off();           /* the memory hook goes in at the reset */
++    } else if (currahspeech_enabled && !val) {
++        if (currahspeech_list_item != NULL) {
++            export_remove(&export_res);
++            io_source_unregister(currahspeech_list_item);
++            currahspeech_list_item = NULL;
++        }
++        currahspeech_enabled = 0;
++        currahspeech_sound_chip.chip_enabled = 0;
++        cs_rom_on = 0;
++        cart_power_off();
++    }
++    return 0;
++}
++
++static int set_currahspeech_volume(int value, void *param)
++{
++    if (value < 0 || value > 800) {
++        return -1;
++    }
++    cs_volume = value;
++    return 0;
++}
++
++static int set_currahspeech_rom(const char *name, void *param)
++{
++    if (cs_rom_name != NULL && name != NULL && strcmp(name, cs_rom_name) == 0) {
++        return 0;
++    }
++    util_string_set(&cs_rom_name, name);
++    if (currahspeech_enabled) {
++        if (cs_load_rom(cs_rom_name) < 0) {
++            /* keep running silently rather than failing the resource */
++            return 0;
++        }
++        cs_chip_reset();
++    }
++    return 0;
++}
++
++static int set_currahspeech_brom(const char *name, void *param)
++{
++    if (cs_brom_name != NULL && name != NULL && strcmp(name, cs_brom_name) == 0) {
++        return 0;
++    }
++    util_string_set(&cs_brom_name, name);
++    if (currahspeech_enabled) {
++        cs_load_brom(cs_brom_name);
++        cs_rom_on = 0;
++        cart_power_off();
++    }
++    return 0;
++}
++
++static int set_currahspeech_clock(int value, void *param)
++{
++    if (value < 0 || value > 1) {
++        return -1;
++    }
++    cs_clock_mode = value;
++    return 0;
++}
++
++int currahspeech_enable(void)
++{
++    return resources_set_int("CurrahSpeech", 1);
++}
++
++int currahspeech_disable(void)
++{
++    return resources_set_int("CurrahSpeech", 0);
++}
++
++void currahspeech_detach(void)
++{
++    resources_set_int("CurrahSpeech", 0);
++}
++
++static const resource_string_t resources_string[] = {
++    { "CurrahSpeechRom", "sp0256-al2.bin", RES_EVENT_NO, NULL,
++      &cs_rom_name, set_currahspeech_rom, NULL },
++    { "CurrahSpeechBasicRom", "currah-speech64.bin", RES_EVENT_NO, NULL,
++      &cs_brom_name, set_currahspeech_brom, NULL },
++    RESOURCE_STRING_LIST_END
++};
++
++static const resource_int_t resources_int[] = {
++    { "CurrahSpeech", 0, RES_EVENT_STRICT, (resource_value_t)0,
++      &currahspeech_enabled, set_currahspeech_enabled, NULL },
++    { "CurrahSpeechVolume", 300, RES_EVENT_NO, NULL,
++      &cs_volume, set_currahspeech_volume, NULL },
++    { "CurrahSpeechClock", 0, RES_EVENT_NO, NULL,
++      &cs_clock_mode, set_currahspeech_clock, NULL },
++    RESOURCE_INT_LIST_END
++};
++
++int currahspeech_resources_init(void)
++{
++    if (resources_register_string(resources_string) < 0) {
++        return -1;
++    }
++    return resources_register_int(resources_int);
++}
++
++void currahspeech_resources_shutdown(void)
++{
++    lib_free(cs_rom_name);
++    cs_rom_name = NULL;
++    lib_free(cs_brom_name);
++    cs_brom_name = NULL;
++}
++
++static const cmdline_option_t cmdline_options[] =
++{
++    { "-currahspeech", SET_RESOURCE, CMDLINE_ATTRIB_NONE,
++      NULL, NULL, "CurrahSpeech", (resource_value_t)1,
++      NULL, "Enable the Currah Speech 64 cartridge (SP0256-AL2 at $DE00)" },
++    { "+currahspeech", SET_RESOURCE, CMDLINE_ATTRIB_NONE,
++      NULL, NULL, "CurrahSpeech", (resource_value_t)0,
++      NULL, "Disable the Currah Speech 64 cartridge" },
++    { "-currahspeechvolume", SET_RESOURCE, CMDLINE_ATTRIB_NEED_ARGS,
++      NULL, NULL, "CurrahSpeechVolume", NULL,
++      "<0-800>", "Currah Speech 64 output volume in percent (default 300)" },
++    { "-currahspeechrom", SET_RESOURCE, CMDLINE_ATTRIB_NEED_ARGS,
++      NULL, NULL, "CurrahSpeechRom", NULL,
++      "<Name>", "Name of the SP0256-AL2 ROM file for the Currah Speech 64 (2048 bytes, default sp0256-al2.bin)" },
++    { "-currahspeechbasicrom", SET_RESOURCE, CMDLINE_ATTRIB_NEED_ARGS,
++      NULL, NULL, "CurrahSpeechBasicRom", NULL,
++      "<Name>", "Name of the Currah Speech 64 cartridge ROM file (8192 bytes, 778R01; default currah-speech64.bin)" },
++    { "-currahspeechclock", SET_RESOURCE, CMDLINE_ATTRIB_NEED_ARGS,
++      NULL, NULL, "CurrahSpeechClock", NULL,
++      "<0-1>", "Currah Speech 64 chip clock: 0 = C64 dot clock / 2 (MAME), 1 = standard SP0256 3.12 MHz" },
++    CMDLINE_LIST_END
++};
++
++int currahspeech_cmdline_options_init(void)
++{
++    return cmdline_register_options(cmdline_options);
++}
+diff -ruN a/src/c64/cart/currahspeech.h b/src/c64/cart/currahspeech.h
+--- a/src/c64/cart/currahspeech.h	1969-12-31 19:00:00.000000000 -0500
++++ b/src/c64/cart/currahspeech.h	2026-12-02 13:25:26.411767570 -0500
+@@ -0,0 +1,46 @@
++/*
++ * currahspeech.h - Currah Speech 64 cartridge emulation (SP0256-AL2).
++ *
++ * Written December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI)
++ * for an unofficial VICE 3.10 build with Currah Speech 64 support.
++ *
++ * This file is part of VICE, the Versatile Commodore Emulator.
++ * See README for copyright notice.
++ *
++ *  This program is free software; you can redistribute it and/or modify
++ *  it under the terms of the GNU General Public License as published by
++ *  the Free Software Foundation; either version 2 of the License, or
++ *  (at your option) any later version.
++ */
++
++#ifndef VICE_CURRAHSPEECH_H
++#define VICE_CURRAHSPEECH_H
++
++#include "types.h"
++#include "c64cart.h"
++
++int currahspeech_cart_enabled(void);
++int currahspeech_enable(void);
++int currahspeech_disable(void);
++void currahspeech_detach(void);
++void currahspeech_reset(void);
++
++int currahspeech_resources_init(void);
++void currahspeech_resources_shutdown(void);
++int currahspeech_cmdline_options_init(void);
++
++void currahspeech_sound_chip_init(void);
++
++/* the cartridge ROM, "slot 0" */
++int currahspeech_roml_read(uint16_t addr, uint8_t *value);
++int currahspeech_romh_read(uint16_t addr, uint8_t *value);
++int currahspeech_peek_mem(uint16_t addr, uint8_t *value);
++int currahspeech_mmu_translate(unsigned int addr, uint8_t **base, int *start, int *limit);
++void currahspeech_passthrough_changed(export_t *ex);
++void currahspeech_config_init(export_t *ex);
++
++/* used by the C64 memory code: every read of $A7F0 */
++int currahspeech_a7f0_hook_needed(void);
++void currahspeech_a7f0_access(void);
++
++#endif
+diff -ruN a/src/c64/cart/currahspeechcore.c b/src/c64/cart/currahspeechcore.c
+--- a/src/c64/cart/currahspeechcore.c	1969-12-31 19:00:00.000000000 -0500
++++ b/src/c64/cart/currahspeechcore.c	2026-12-02 13:25:31.950926717 -0500
+@@ -0,0 +1,1462 @@
++/*
++ * currahspeechcore.c - SP0256 core for the Currah Speech 64 cartridge.
++ *
++ * Adapted December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI)
++ * for an unofficial VICE 3.10 build with Currah Speech 64 support.
++ *
++ * Based on the Intellivoice / SP0256 emulation from jzIntv
++ *   Copyright (c) 1998-2000, Joseph Zbiciak (GPL v2 or later)
++ * as modified by Michel Bernard (GmEsoft) in
++ *   https://github.com/GmEsoft/SP0256_CTS256A-AL2 (file sp0256.c, GPL v2 or later)
++ * Adapted for VICE: made all symbols static, removed console debugging.
++ * The SP0256-AL2 mask ROM is not part of this file; currahspeech.c loads it
++ * from a file (sp0256-al2.bin, 2048 bytes).
++ * Included from currahspeech.c only.
++ */
++
++/*
++ * ============================================================================
++ *  Title:    Intellivoice Emulation
++ *  Author:   J. Zbiciak
++ *  Mods:     Michel BERNARD (GmEsoft)
++ * ============================================================================
++ *  This module actually attempts to emulate the Intellivoice.  Wild!
++ * ============================================================================
++ *  The Intellivoice is mapped into two locations in memory, $0080-$0081.
++ *  (This ignores the separate 8-bit bus that the SPB-640 provides, since
++ *  nothing uses it and I haven't emulated it.)
++ *
++ *  Location $0080 provides an interface to the "Address LoaD" (ALD)
++ *  mechanism on the SP0256.  Reads from this address return the current
++ *  "Load ReQuest" (LRQ) state in bit 15.  When LRQ is 1 (ie. bit 15 of
++ *  location $0080 reads as 1), the SP0256 is ready to receive a new command.
++ *  A new command address may then be written to location $0080 to trigger
++ *  the playback of a sound.  Note that command address register is actually
++ *  a 1-deep FIFO, and so LRQ will go to 1 before the SP0256 is finished
++ *  speaking.
++ *
++ *  Location $0081 provides an interface to the SPB-640's 64-decle speech
++ *  FIFO.  Reads from this address return the "FIFO full" state in bit 15.
++ *  When bit 15 reads as 0, the FIFO has room for at least 1 more decle.
++ *  Writes to this address can either clear the FIFO, or provide new data
++ *  to the FIFO.  To clear the FIFO, write a value with Bit 10 == 1.
++ *  To put a decle into the FIFO, write a value with Bit 10 == 0.  It's
++ *  currently unknown what happens when a program attempts to write to the
++ *  FIFO when the FIFO is full.  This emulation drops the extra data.
++ *
++ *  The exact format of the SP0256 speech data, as well as the overall
++ *  system view from the SP0256's perspective is documented elsewhere.
++ * ============================================================================
++ */
++
++//#define SINGLE_STEP
++
++#define jzp_printf(...) ((void)0)
++#define jzp_flush()
++
++#undef DEBUG_FIFO
++#ifdef DEBUG_FIFO
++#define dfprintf(x) jzp_printf x ; jzp_flush()
++#else
++#define dfprintf(x)
++#endif
++
++static int s_debugSample = 0;
++
++#if 1
++#define dsprintf(x) if( s_debugSample ) { jzp_printf x ; jzp_flush(); }
++#else
++#undef DEBUG_SAMPLE
++//#define DEBUG_SAMPLE
++#ifdef DEBUG_SAMPLE
++#define dsprintf(x) jzp_printf x ; jzp_flush()
++#else
++#define dsprintf(x)
++#endif
++#endif
++
++static int s_debug = 0;
++
++#if 1
++#define jzdprintf(x) if( s_debug ) { jzp_printf x ; jzp_flush(); }
++#else
++#undef DEBUG
++#define DEBUG
++#ifdef DEBUG
++#define jzdprintf(x) jzp_printf x ; jzp_flush()
++#else
++#define jzdprintf(x)
++#endif
++#endif
++
++static int s_debugSingleStep = 0;
++
++#define PER_PAUSE    (64)               /* Equiv timing period for pauses.  */
++#define PER_NOISE    (64)               /* Equiv timing period for noise.   */
++
++#define FIFO_ADDR    (0x1800 << 3)      /* SP0256 address of speech FIFO.   */
++
++#include <assert.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#define INLINE inline
++#define SCBUF_SIZE   (4096)             /* Must be power of 2               */
++#define SCBUF_MASK   (SCBUF_SIZE - 1)
++
++typedef struct lpc12_t
++{
++    int     rpt, cnt;       /* Repeat counter, Period down-counter.         */
++    uint32_t per, rng;       /* Period, Amplitude, Random Number Generator   */
++    int     amp;
++    int16_t f_coef[6];      /* F0 through F5.                               */
++    int16_t b_coef[6];      /* B0 through B5.                               */
++    int16_t z_data[6][2];   /* Time-delay data for the filter stages.       */
++    uint8_t  r[16];          /* The encoded register set.                    */
++    int     interp;
++} lpc12_t;
++
++
++typedef struct ivoice_t
++{
++    uint64_t    now;
++
++    int         silent;     /* Flag:  Intellivoice is silent.               */
++
++    uint64_t    sound_current;
++    int         sample_frc, sample_int;
++
++    lpc12_t     filt;       /* 12-pole filter                               */
++    int         lrq;        /* Load ReQuest.  == 0 if we can accept a load  */
++    int         ald;        /* Address LoaD.  < 0 if no command pending.    */
++    int         pc;         /* Microcontroller's PC value.                  */
++    int         stack;      /* Microcontroller's PC stack.                  */
++    int         fifo_sel;   /* True when executing from FIFO.               */
++    int         halted;     /* True when CPU is halted.                     */
++    uint32_t    mode;       /* Mode register.                               */
++    uint32_t    page;       /* Page set by SETPAGE                          */
++
++    uint32_t    fifo_head;  /* FIFO head pointer (where new data goes).     */
++    uint32_t    fifo_tail;  /* FIFO tail pointer (where data comes from).   */
++    uint32_t    fifo_bitp;  /* FIFO bit-pointer (for partial decles).       */
++    uint16_t    fifo[64];   /* The 64-decle FIFO.                           */
++
++	const uint8_t *rom[16]; /* 4K ROM pages.                                */
++} ivoice_t;
++
++#define CONDFREE(p)  if (p) free(p)
++
++static ivoice_t intellivoice;
++
++static int fifoEnabled = 0;
++static long nSample = 0;
++static int s_nLabels = 0;
++static const char* *s_labels = 0;
++
++static const char* opcodes[] = {
++    "RTS/SETPAGE  Return/Set Page",
++    "SETMODE      Set the Mode and Repeat MSBs",
++    "LOAD_4       Load Pitch, Ampl, Coeffs (2 or 3 stages)",
++    "LOAD_C       Load Pitch, Ampl, Coeffs (5 or 6 stages)",
++    "LOAD_2       Load Per, Ampl, Coefs, Interp",
++    "SETMSB_A     Load Ampl and MSBs of 3 Coeffs",
++    "SETMSB_6     Load Ampl, and Coeff MSBs",
++    "LOAD_E       Load Pitch, Amplitude",
++	"LOADALL      Load All Parameters",
++    "DELTA_9      Delta update Ampl, Pitch, Coeffs (5 or 6 stages)",
++    "SETMSB_5     Load Pitch, Ampl, and Coeff MSBs",
++    "DELTA_D      Delta update Ampl, Pitch, Coeffs (2 or 3 stages)",
++	"SETMSB_3     Load Pitch, Ampl, MSBs & Interp",
++    "JSR          Jump to Subroutine",
++    "JMP          Jump to 12-bit/16-bit Abs Addr",
++    "PAUSE        Silent pause",
++};
++
++/* ======================================================================== */
++/*  Internal function prototypes.                                           */
++/* ======================================================================== */
++static INLINE int16_t  limit (int16_t s);
++static INLINE uint32_t bitrev(uint32_t val);
++static int             lpc12_update(lpc12_t *f, int, int16_t *, uint32_t *);
++static void            lpc12_regdec(lpc12_t *f);
++static uint32_t        sp0256_getb(ivoice_t *ivoice, int len);
++static void            sp0256_micro(ivoice_t *iv);
++
++/* ======================================================================== */
++/*  IVOICE_QTBL  -- Coefficient Quantization Table.  This comes from a      */
++/*                  SP0250 data sheet, and should be correct for SP0256.    */
++/* ======================================================================== */
++static const int16_t qtbl[128] =
++{
++    0,      9,      17,     25,     33,     41,     49,     57,
++    65,     73,     81,     89,     97,     105,    113,    121,
++    129,    137,    145,    153,    161,    169,    177,    185,
++    193,    201,    209,    217,    225,    233,    241,    249,
++    257,    265,    273,    281,    289,    297,    301,    305,
++    309,    313,    317,    321,    325,    329,    333,    337,
++    341,    345,    349,    353,    357,    361,    365,    369,
++    373,    377,    381,    385,    389,    393,    397,    401,
++    405,    409,    413,    417,    421,    425,    427,    429,
++    431,    433,    435,    437,    439,    441,    443,    445,
++    447,    449,    451,    453,    455,    457,    459,    461,
++    463,    465,    467,    469,    471,    473,    475,    477,
++    479,    481,    482,    483,    484,    485,    486,    487,
++    488,    489,    490,    491,    492,    493,    494,    495,
++    496,    497,    498,    499,    500,    501,    502,    503,
++    504,    505,    506,    507,    508,    509,    510,    511
++};
++
++/* ======================================================================== */
++/*  LIMIT            -- Limiter function for digital sample output.         */
++/* ======================================================================== */
++static INLINE int16_t limit(int16_t s)
++{
++    if (s >  127) return  127;
++    if (s < -128) return -128;
++    return s;
++}
++
++/* ======================================================================== */
++/*  AMP_DECODE       -- Decode amplitude register                           */
++/* ======================================================================== */
++static int amp_decode(uint8_t a)
++{
++    /* -------------------------------------------------------------------- */
++    /*  Amplitude has 3 bits of exponent and 5 bits of mantissa.  This      */
++    /*  contradicts USP 4,296,269 but matches the SP0250 Apps Manual.       */
++    /* -------------------------------------------------------------------- */
++    int expn = (a & 0xE0) >> 5;
++    int mant = (a & 0x1F);
++    int ampl = mant << expn;
++
++    /* -------------------------------------------------------------------- */
++    /*  Careful reading of USP 4,296,279, around line 60 in column 14 on    */
++    /*  page 16 of the scan suggests the LSB might be held and injected     */
++    /*  into the output while the exponent gets counted down, although      */
++    /*  this seems dubious.                                                 */
++    /* -------------------------------------------------------------------- */
++
++    return ampl;
++}
++
++/* ======================================================================== */
++/*  LPC12_UPDATE     -- Update the 12-pole filter, outputting samples.      */
++/* ======================================================================== */
++static int lpc12_update(lpc12_t *f, int num_samp, int16_t *out, uint32_t *optr)
++{
++    int i, j;
++    int16_t samp;
++    int do_int, bit;
++    int oidx = *optr;
++
++    /* -------------------------------------------------------------------- */
++    /*  Iterate up to the desired number of samples.  We actually may       */
++    /*  break out early if our repeat count expires.                        */
++    /* -------------------------------------------------------------------- */
++    for (i = 0; i < num_samp; i++)
++    {
++        /* ---------------------------------------------------------------- */
++        /*  Generate a series of periodic impulses, or random noise.        */
++        /* ---------------------------------------------------------------- */
++        do_int = 0;
++        samp   = 0;
++        bit    = f->rng & 1;
++        f->rng = (f->rng >> 1) ^ (bit ? 0x4001 : 0);
++
++        if (f->cnt <= 0)
++        {
++            if (f->rpt <= 0)      /* Stop if we expire the repeat counter */
++            {
++                f->cnt = f->rpt = 0;
++                break;
++            }
++
++			--f->rpt;
++
++            f->cnt = f->per ? f->per : PER_NOISE;
++            samp   = (int16_t)(f->amp);
++            do_int = f->interp;
++        }
++
++		--f->cnt;
++
++        if (!f->per)
++            samp   = (int16_t)( bit ? -f->amp : f->amp );
++
++        /* ---------------------------------------------------------------- */
++        /*  If we need to, process the interpolation registers.             */
++        /* ---------------------------------------------------------------- */
++        if (do_int)
++        {
++            f->r[0] += f->r[14];
++            f->r[1] += f->r[15];
++
++            f->amp   = amp_decode(f->r[0]);
++            f->per   = f->r[1];
++
++            do_int   = 0;
++        }
++
++        /* ---------------------------------------------------------------- */
++        /*  Each 2nd order stage looks like one of these.  The App. Manual  */
++        /*  gives the first form, the patent gives the second form.         */
++        /*  They're equivalent except for time delay.  I implement the      */
++        /*  first form.   (Note: 1/Z == 1 unit of time delay.)              */
++        /*                                                                  */
++        /*          ---->(+)-------->(+)----------+------->                 */
++        /*                ^           ^           |                         */
++        /*                |           |           |                         */
++        /*                |           |           |                         */
++        /*               [B]        [2*F]         |                         */
++        /*                ^           ^           |                         */
++        /*                |           |           |                         */
++        /*                |           |           |                         */
++        /*                +---[1/Z]<--+---[1/Z]<--+                         */
++        /*                                                                  */
++        /*                                                                  */
++        /*                +---[2*F]<---+                                    */
++        /*                |            |                                    */
++        /*                |            |                                    */
++        /*                v            |                                    */
++        /*          ---->(+)-->[1/Z]-->+-->[1/Z]---+------>                 */
++        /*                ^                        |                        */
++        /*                |                        |                        */
++        /*                |                        |                        */
++        /*                +-----------[B]<---------+                        */
++        /*                                                                  */
++        /* ---------------------------------------------------------------- */
++        for (j = 0; j < 6; j++)
++        {
++            samp += (((int)f->b_coef[j] * (int)f->z_data[j][1]) >> 9);
++            samp += (((int)f->f_coef[j] * (int)f->z_data[j][0]) >> 8);
++
++            f->z_data[j][1] = f->z_data[j][0];
++            f->z_data[j][0] = samp;
++        }
++
++        out[oidx++ & SCBUF_MASK] = limit(samp >> 4) * 256;
++    }
++
++    *optr = oidx;
++
++    return i;
++}
++
++//static const int stage_map[6] = { 0, 1, 2, 3, 4, 5 };
++
++//static const int stage_map[6] = { 5, 4, 3, 2, 1, 0 };
++//static const int stage_map[6] = { 4, 2, 0, 5, 3, 1 };
++static const int stage_map[6] = { 3, 0, 4, 1, 5, 2 }; // Seems OK for AL2 ...
++//static const int stage_map[6] = { 3, 0, 1, 4, 2, 5 };
++
++/* ======================================================================== */
++/*  LPC12_REGDEC -- Decode the register set in the filter bank.             */
++/* ======================================================================== */
++static void lpc12_regdec(lpc12_t *f)
++{
++    int i;
++
++    /* -------------------------------------------------------------------- */
++    /*  Decode the Amplitude and Period registers.  Force cnt to 0 to get   */
++    /*  the initial impulse.  (Redundant?)                                  */
++    /* -------------------------------------------------------------------- */
++    f->amp = amp_decode(f->r[0]);
++    f->cnt = 0;
++    f->per = f->r[1];
++
++    /* -------------------------------------------------------------------- */
++    /*  Decode the filter coefficients from the quant table.                */
++    /* -------------------------------------------------------------------- */
++    for (i = 0; i < 6; i++)
++    {
++        #define IQ(x) (((x) & 0x80) ? qtbl[0x7F & -(x)] : -qtbl[(x)])
++
++        f->b_coef[stage_map[i]] = IQ(f->r[2 + 2*i]);
++        f->f_coef[stage_map[i]] = IQ(f->r[3 + 2*i]);
++    }
++
++    /* -------------------------------------------------------------------- */
++    /*  Set the Interp flag based on whether we have interpolation parms    */
++    /* -------------------------------------------------------------------- */
++    f->interp = f->r[14] || f->r[15];
++
++    return;
++}
++
++/* ======================================================================== */
++/*  SP0256_DATAFMT   -- Data format table for the SP0256's microsequencer   */
++/*                                                                          */
++/*  len     4 bits      Length of field to extract                          */
++/*  lshift  4 bits      Left-shift amount on field                          */
++/*  param   4 bits      Parameter number being updated                      */
++/*  delta   1 bit       This is a delta-update.  (Implies sign-extend)      */
++/*  field   1 bit       This is a field replace.                            */
++/*  clr5    1 bit       Clear F5, B5.                                       */
++/*  clrall  1 bit       Clear all before doing this update                  */
++/* ======================================================================== */
++
++#define CR(l,s,p,d,f,c5,ca)         \
++        (                           \
++            (((l)  & 15) <<  0) |   \
++            (((s)  & 15) <<  4) |   \
++            (((p)  & 15) <<  8) |   \
++            (((d)  &  1) << 12) |   \
++            (((f)  &  1) << 13) |   \
++            (((c5) &  1) << 14) |   \
++            (((ca) &  1) << 15)     \
++        )
++
++#define CR_DELTA  CR(0,0,0,1,0,0,0)
++#define CR_FIELD  CR(0,0,0,0,1,0,0)
++#define CR_CLR5   CR(0,0,0,0,0,1,0)
++#define CR_CLRL   CR(0,0,0,0,0,0,1)
++#define CR_LEN(x) ((x) & 15)
++#define CR_SHF(x) (((x) >> 4) & 15)
++#define CR_PRM(x) (((x) >> 8) & 15)
++
++enum { AM = 0, PR, B0, F0, B1, F1, B2, F2, B3, F3, B4, F4, B5, F5, IA, IP };
++
++static const uint16_t sp0256_datafmt[] =
++{
++    /* -------------------------------------------------------------------- */
++    /*  OPCODE 1111: PAUSE                                                  */
++    /* -------------------------------------------------------------------- */
++    /*    0 */  CR( 0,  0,  0,  0,  0,  0,  0),     /*  Clear all   */
++
++    /* -------------------------------------------------------------------- */
++    /*  Opcode 0001: LOADALL                                                */
++    /* -------------------------------------------------------------------- */
++                /* Mode modes x1    */
++    /*    1 */  CR( 8,  0,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*    2 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*    3 */  CR( 8,  0,  B0, 0,  0,  0,  0),     /*  B0          */
++    /*    4 */  CR( 8,  0,  F0, 0,  0,  0,  0),     /*  F0          */
++    /*    5 */  CR( 8,  0,  B1, 0,  0,  0,  0),     /*  B1          */
++    /*    6 */  CR( 8,  0,  F1, 0,  0,  0,  0),     /*  F1          */
++    /*    7 */  CR( 8,  0,  B2, 0,  0,  0,  0),     /*  B2          */
++    /*    8 */  CR( 8,  0,  F2, 0,  0,  0,  0),     /*  F2          */
++    /*    9 */  CR( 8,  0,  B3, 0,  0,  0,  0),     /*  B3          */
++    /*   10 */  CR( 8,  0,  F3, 0,  0,  0,  0),     /*  F3          */
++    /*   11 */  CR( 8,  0,  B4, 0,  0,  0,  0),     /*  B4          */
++    /*   12 */  CR( 8,  0,  F4, 0,  0,  0,  0),     /*  F4          */
++    /*   13 */  CR( 8,  0,  B5, 0,  0,  0,  0),     /*  B5          */
++    /*   14 */  CR( 8,  0,  F5, 0,  0,  0,  0),     /*  F5          */
++    /*   15 */  CR( 8,  0,  IA, 0,  0,  0,  0),     /*  Amp Interp  */
++    /*   16 */  CR( 8,  0,  IP, 0,  0,  0,  0),     /*  Pit Interp  */
++
++    /* -------------------------------------------------------------------- */
++    /*  Opcode 0100: LOAD_4                                                 */
++    /* -------------------------------------------------------------------- */
++                /* Mode 00 and 01           */
++    /*   17 */  CR( 6,  2,  AM, 0,  0,  0,  1),     /*  Amplitude   */
++    /*   18 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*   19 */  CR( 4,  3,  B3, 0,  0,  0,  0),     /*  B3 (S=0)    */
++    /*   20 */  CR( 6,  2,  F3, 0,  0,  0,  0),     /*  F3          */
++    /*   21 */  CR( 7,  1,  B4, 0,  0,  0,  0),     /*  B4          */
++    /*   22 */  CR( 6,  2,  F4, 0,  0,  0,  0),     /*  F4          */
++                /* Mode 01 only             */
++    /*   23 */  CR( 8,  0,  B5, 0,  0,  0,  0),     /*  B5          */
++    /*   24 */  CR( 8,  0,  F5, 0,  0,  0,  0),     /*  F5          */
++
++                /* Mode 10 and 11           */
++    /*   25 */  CR( 6,  2,  AM, 0,  0,  0,  1),     /*  Amplitude   */
++    /*   26 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*   27 */  CR( 6,  1,  B3, 0,  0,  0,  0),     /*  B3 (S=0)    */
++    /*   28 */  CR( 7,  1,  F3, 0,  0,  0,  0),     /*  F3          */
++    /*   29 */  CR( 8,  0,  B4, 0,  0,  0,  0),     /*  B4          */
++    /*   30 */  CR( 8,  0,  F4, 0,  0,  0,  0),     /*  F4          */
++                /* Mode 11 only             */
++    /*   31 */  CR( 8,  0,  B5, 0,  0,  0,  0),     /*  B5          */
++    /*   32 */  CR( 8,  0,  F5, 0,  0,  0,  0),     /*  F5          */
++
++    /* -------------------------------------------------------------------- */
++    /*  Opcode 0110: SETMSB_6                                               */
++    /* -------------------------------------------------------------------- */
++                /* Mode 00 only             */
++    /*   33 */  CR( 0,  0,  0,  0,  0,  0,  0),
++                /* Mode 00 and 01           */
++    /*   34 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*   35 */  CR( 6,  2,  F3, 0,  1,  0,  0),     /*  F3 (5 MSBs) */
++    /*   36 */  CR( 6,  2,  F4, 0,  1,  0,  0),     /*  F4 (5 MSBs) */
++                /* Mode 01 only             */
++    /*   37 */  CR( 8,  0,  F5, 0,  1,  0,  0),     /*  F5 (5 MSBs) */
++
++                /* Mode 10 only             */
++    /*   38 */  CR( 0,  0,  0,  0,  0,  0,  0),
++                /* Mode 10 and 11           */
++    /*   39 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*   40 */  CR( 7,  1,  F3, 0,  1,  0,  0),     /*  F3 (6 MSBs) */
++    /*   41 */  CR( 8,  0,  F4, 0,  1,  0,  0),     /*  F4 (6 MSBs) */
++                /* Mode 11 only             */
++    /*   42 */  CR( 8,  0,  F5, 0,  1,  0,  0),     /*  F5 (6 MSBs) */
++
++    /*   43 */  0,
++    /*   44 */  0,
++
++    /* -------------------------------------------------------------------- */
++    /*  Opcode 1001: DELTA_9                                                */
++    /* -------------------------------------------------------------------- */
++                /* Mode 00 and 01           */
++    /*   45 */  CR( 4,  2,  AM, 1,  0,  0,  0),     /*  Amplitude   */
++    /*   46 */  CR( 5,  0,  PR, 1,  0,  0,  0),     /*  Period      */
++    /*   47 */  CR( 3,  4,  B0, 1,  0,  0,  0),     /*  B0 4 MSBs   */
++    /*   48 */  CR( 3,  3,  F0, 1,  0,  0,  0),     /*  F0 5 MSBs   */
++    /*   49 */  CR( 3,  4,  B1, 1,  0,  0,  0),     /*  B1 4 MSBs   */
++    /*   50 */  CR( 3,  3,  F1, 1,  0,  0,  0),     /*  F1 5 MSBs   */
++    /*   51 */  CR( 3,  4,  B2, 1,  0,  0,  0),     /*  B2 4 MSBs   */
++    /*   52 */  CR( 3,  3,  F2, 1,  0,  0,  0),     /*  F2 5 MSBs   */
++    /*   53 */  CR( 3,  3,  B3, 1,  0,  0,  0),     /*  B3 5 MSBs   */
++    /*   54 */  CR( 4,  2,  F3, 1,  0,  0,  0),     /*  F3 6 MSBs   */
++    /*   55 */  CR( 4,  1,  B4, 1,  0,  0,  0),     /*  B4 7 MSBs   */
++    /*   56 */  CR( 4,  2,  F4, 1,  0,  0,  0),     /*  F4 6 MSBs   */
++                /* Mode 01 only             */
++    /*   57 */  CR( 5,  0,  B5, 1,  0,  0,  0),     /*  B5 8 MSBs   */
++    /*   58 */  CR( 5,  0,  F5, 1,  0,  0,  0),     /*  F5 8 MSBs   */
++
++                /* Mode 10 and 11           */
++    /*   59 */  CR( 4,  2,  AM, 1,  0,  0,  0),     /*  Amplitude   */
++    /*   60 */  CR( 5,  0,  PR, 1,  0,  0,  0),     /*  Period      */
++    /*   61 */  CR( 4,  1,  B0, 1,  0,  0,  0),     /*  B0 7 MSBs   */
++    /*   62 */  CR( 4,  2,  F0, 1,  0,  0,  0),     /*  F0 6 MSBs   */
++    /*   63 */  CR( 4,  1,  B1, 1,  0,  0,  0),     /*  B1 7 MSBs   */
++    /*   64 */  CR( 4,  2,  F1, 1,  0,  0,  0),     /*  F1 6 MSBs   */
++    /*   65 */  CR( 4,  1,  B2, 1,  0,  0,  0),     /*  B2 7 MSBs   */
++    /*   66 */  CR( 4,  2,  F2, 1,  0,  0,  0),     /*  F2 6 MSBs   */
++    /*   67 */  CR( 4,  1,  B3, 1,  0,  0,  0),     /*  B3 7 MSBs   */
++    /*   68 */  CR( 5,  1,  F3, 1,  0,  0,  0),     /*  F3 7 MSBs   */
++    /*   69 */  CR( 5,  0,  B4, 1,  0,  0,  0),     /*  B4 8 MSBs   */
++    /*   70 */  CR( 5,  0,  F4, 1,  0,  0,  0),     /*  F4 8 MSBs   */
++                /* Mode 11 only             */
++    /*   71 */  CR( 5,  0,  B5, 1,  0,  0,  0),     /*  B5 8 MSBs   */
++    /*   72 */  CR( 5,  0,  F5, 1,  0,  0,  0),     /*  F5 8 MSBs   */
++
++    /* -------------------------------------------------------------------- */
++    /*  Opcode 1010: SETMSB_A                                               */
++    /* -------------------------------------------------------------------- */
++                /* Mode 00 only             */
++    /*   73 */  CR( 0,  0,  0,  0,  0,  0,  0),
++                /* Mode 00 and 01           */
++    /*   74 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*   75 */  CR( 5,  3,  F0, 0,  1,  0,  0),     /*  F0 (5 MSBs) */
++    /*   76 */  CR( 5,  3,  F1, 0,  1,  0,  0),     /*  F1 (5 MSBs) */
++    /*   77 */  CR( 5,  3,  F2, 0,  1,  0,  0),     /*  F2 (5 MSBs) */
++
++                /* Mode 10 only             */
++    /*   78 */  CR( 0,  0,  0,  0,  0,  0,  0),
++                /* Mode 10 and 11           */
++    /*   79 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*   80 */  CR( 6,  2,  F0, 0,  1,  0,  0),     /*  F0 (6 MSBs) */
++    /*   81 */  CR( 6,  2,  F1, 0,  1,  0,  0),     /*  F1 (6 MSBs) */
++    /*   82 */  CR( 6,  2,  F2, 0,  1,  0,  0),     /*  F2 (6 MSBs) */
++
++    /* -------------------------------------------------------------------- */
++    /*  Opcode 0010: LOAD_2  Mode 00 and 10                                 */
++    /*  Opcode 1100: LOAD_C  Mode 00 and 10                                 */
++    /* -------------------------------------------------------------------- */
++                /* LOAD_2, LOAD_C  Mode 00  */
++    /*   83 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*   84 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*   85 */  CR( 3,  4,  B0, 0,  0,  0,  0),     /*  B0 (S=0)    */
++    /*   86 */  CR( 5,  3,  F0, 0,  0,  0,  0),     /*  F0          */
++    /*   87 */  CR( 3,  4,  B1, 0,  0,  0,  0),     /*  B1 (S=0)    */
++    /*   88 */  CR( 5,  3,  F1, 0,  0,  0,  0),     /*  F1          */
++    /*   89 */  CR( 3,  4,  B2, 0,  0,  0,  0),     /*  B2 (S=0)    */
++    /*   90 */  CR( 5,  3,  F2, 0,  0,  0,  0),     /*  F2          */
++    /*   91 */  CR( 4,  3,  B3, 0,  0,  0,  0),     /*  B3 (S=0)    */
++    /*   92 */  CR( 6,  2,  F3, 0,  0,  0,  0),     /*  F3          */
++    /*   93 */  CR( 7,  1,  B4, 0,  0,  0,  0),     /*  B4          */
++    /*   94 */  CR( 6,  2,  F4, 0,  0,  0,  0),     /*  F4          */
++                /* LOAD_2 only              */
++    /*   95 */  CR( 5,  0,  IA, 0,  0,  0,  0),     /*  Ampl. Intr. */
++    /*   96 */  CR( 5,  0,  IP, 0,  0,  0,  0),     /*  Per. Intr.  */
++
++                /* LOAD_2, LOAD_C  Mode 10  */
++    /*   97 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*   98 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*   99 */  CR( 6,  1,  B0, 0,  0,  0,  0),     /*  B0 (S=0)    */
++    /*  100 */  CR( 6,  2,  F0, 0,  0,  0,  0),     /*  F0          */
++    /*  101 */  CR( 6,  1,  B1, 0,  0,  0,  0),     /*  B1 (S=0)    */
++    /*  102 */  CR( 6,  2,  F1, 0,  0,  0,  0),     /*  F1          */
++    /*  103 */  CR( 6,  1,  B2, 0,  0,  0,  0),     /*  B2 (S=0)    */
++    /*  104 */  CR( 6,  2,  F2, 0,  0,  0,  0),     /*  F2          */
++    /*  105 */  CR( 6,  1,  B3, 0,  0,  0,  0),     /*  B3 (S=0)    */
++    /*  106 */  CR( 7,  1,  F3, 0,  0,  0,  0),     /*  F3          */
++    /*  107 */  CR( 8,  0,  B4, 0,  0,  0,  0),     /*  B4          */
++    /*  108 */  CR( 8,  0,  F4, 0,  0,  0,  0),     /*  F4          */
++                /* LOAD_2 only              */
++    /*  109 */  CR( 5,  0,  IA, 0,  0,  0,  0),     /*  Ampl. Intr. */
++    /*  110 */  CR( 5,  0,  IP, 0,  0,  0,  0),     /*  Per. Intr.  */
++
++    /* -------------------------------------------------------------------- */
++    /*  OPCODE 1101: DELTA_D                                                */
++    /* -------------------------------------------------------------------- */
++                /* Mode 00 and 01           */
++    /*  111 */  CR( 4,  2,  AM, 1,  0,  0,  1),     /*  Amplitude   */
++    /*  112 */  CR( 5,  0,  PR, 1,  0,  0,  0),     /*  Period      */
++    /*  113 */  CR( 3,  3,  B3, 1,  0,  0,  0),     /*  B3 5 MSBs   */
++    /*  114 */  CR( 4,  2,  F3, 1,  0,  0,  0),     /*  F3 6 MSBs   */
++    /*  115 */  CR( 4,  1,  B4, 1,  0,  0,  0),     /*  B4 7 MSBs   */
++    /*  116 */  CR( 4,  2,  F4, 1,  0,  0,  0),     /*  F4 6 MSBs   */
++                /* Mode 01 only             */
++    /*  117 */  CR( 5,  0,  B5, 1,  0,  0,  0),     /*  B5 8 MSBs   */
++    /*  118 */  CR( 5,  0,  F5, 1,  0,  0,  0),     /*  F5 8 MSBs   */
++
++                /* Mode 10 and 11           */
++    /*  119 */  CR( 4,  2,  AM, 1,  0,  0,  0),     /*  Amplitude   */
++    /*  120 */  CR( 5,  0,  PR, 1,  0,  0,  0),     /*  Period      */
++    /*  121 */  CR( 4,  1,  B3, 1,  0,  0,  0),     /*  B3 7 MSBs   */
++    /*  122 */  CR( 5,  1,  F3, 1,  0,  0,  0),     /*  F3 7 MSBs   */
++    /*  123 */  CR( 5,  0,  B4, 1,  0,  0,  0),     /*  B4 8 MSBs   */
++    /*  124 */  CR( 5,  0,  F4, 1,  0,  0,  0),     /*  F4 8 MSBs   */
++                /* Mode 11 only             */
++    /*  125 */  CR( 5,  0,  B5, 1,  0,  0,  0),     /*  B5 8 MSBs   */
++    /*  126 */  CR( 5,  0,  F5, 1,  0,  0,  0),     /*  F5 8 MSBs   */
++
++    /* -------------------------------------------------------------------- */
++    /*  OPCODE 1110: LOAD_E                                                 */
++    /* -------------------------------------------------------------------- */
++    /*  127 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*  128 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++
++    /* -------------------------------------------------------------------- */
++    /*  Opcode 0010: LOAD_2  Mode 01 and 11                                 */
++    /*  Opcode 1100: LOAD_C  Mode 01 and 11                                 */
++    /* -------------------------------------------------------------------- */
++                /* LOAD_2, LOAD_C  Mode 01  */
++    /*  129 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*  130 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*  131 */  CR( 3,  4,  B0, 0,  0,  0,  0),     /*  B0 (S=0)    */
++    /*  132 */  CR( 5,  3,  F0, 0,  0,  0,  0),     /*  F0          */
++    /*  133 */  CR( 3,  4,  B1, 0,  0,  0,  0),     /*  B1 (S=0)    */
++    /*  134 */  CR( 5,  3,  F1, 0,  0,  0,  0),     /*  F1          */
++    /*  135 */  CR( 3,  4,  B2, 0,  0,  0,  0),     /*  B2 (S=0)    */
++    /*  136 */  CR( 5,  3,  F2, 0,  0,  0,  0),     /*  F2          */
++    /*  137 */  CR( 4,  3,  B3, 0,  0,  0,  0),     /*  B3 (S=0)    */
++    /*  138 */  CR( 6,  2,  F3, 0,  0,  0,  0),     /*  F3          */
++    /*  139 */  CR( 7,  1,  B4, 0,  0,  0,  0),     /*  B4          */
++    /*  140 */  CR( 6,  2,  F4, 0,  0,  0,  0),     /*  F4          */
++    /*  141 */  CR( 8,  0,  B5, 0,  0,  0,  0),     /*  B5          */
++    /*  142 */  CR( 8,  0,  F5, 0,  0,  0,  0),     /*  F5          */
++                /* LOAD_2 only              */
++    /*  143 */  CR( 5,  0,  IA, 0,  0,  0,  0),     /*  Ampl. Intr. */
++    /*  144 */  CR( 5,  0,  IP, 0,  0,  0,  0),     /*  Per. Intr.  */
++
++                /* LOAD_2, LOAD_C  Mode 11  */
++    /*  145 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*  146 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*  147 */  CR( 6,  1,  B0, 0,  0,  0,  0),     /*  B0 (S=0)    */
++    /*  148 */  CR( 6,  2,  F0, 0,  0,  0,  0),     /*  F0          */
++    /*  149 */  CR( 6,  1,  B1, 0,  0,  0,  0),     /*  B1 (S=0)    */
++    /*  150 */  CR( 6,  2,  F1, 0,  0,  0,  0),     /*  F1          */
++    /*  151 */  CR( 6,  1,  B2, 0,  0,  0,  0),     /*  B2 (S=0)    */
++    /*  152 */  CR( 6,  2,  F2, 0,  0,  0,  0),     /*  F2          */
++    /*  153 */  CR( 6,  1,  B3, 0,  0,  0,  0),     /*  B3 (S=0)    */
++    /*  154 */  CR( 7,  1,  F3, 0,  0,  0,  0),     /*  F3          */
++    /*  155 */  CR( 8,  0,  B4, 0,  0,  0,  0),     /*  B4          */
++    /*  156 */  CR( 8,  0,  F4, 0,  0,  0,  0),     /*  F4          */
++    /*  157 */  CR( 8,  0,  B5, 0,  0,  0,  0),     /*  B5          */
++    /*  158 */  CR( 8,  0,  F5, 0,  0,  0,  0),     /*  F5          */
++                /* LOAD_2 only              */
++    /*  159 */  CR( 5,  0,  IA, 0,  0,  0,  0),     /*  Ampl. Intr. */
++    /*  160 */  CR( 5,  0,  IP, 0,  0,  0,  0),     /*  Per. Intr.  */
++
++    /* -------------------------------------------------------------------- */
++    /*  Opcode 0011: SETMSB_3                                               */
++    /*  Opcode 0101: SETMSB_5                                               */
++    /* -------------------------------------------------------------------- */
++                /* Mode 00 only             */
++    /*  161 */  CR( 0,  0,  0,  0,  0,  0,  0),
++                /* Mode 00 and 01           */
++    /*  162 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*  163 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*  164 */  CR( 5,  3,  F0, 0,  1,  0,  0),     /*  F0 (5 MSBs) */
++    /*  165 */  CR( 5,  3,  F1, 0,  1,  0,  0),     /*  F1 (5 MSBs) */
++    /*  166 */  CR( 5,  3,  F2, 0,  1,  0,  0),     /*  F2 (5 MSBs) */
++                /* SETMSB_3 only            */
++    /*  167 */  CR( 5,  0,  IA, 0,  0,  0,  0),     /*  Ampl. Intr. */
++    /*  168 */  CR( 5,  0,  IP, 0,  0,  0,  0),     /*  Per. Intr.  */
++
++                /* Mode 10 only             */
++    /*  169 */  CR( 0,  0,  0,  0,  0,  0,  0),
++                /* Mode 10 and 11           */
++    /*  170 */  CR( 6,  2,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*  171 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*  172 */  CR( 6,  2,  F0, 0,  1,  0,  0),     /*  F0 (6 MSBs) */
++    /*  173 */  CR( 6,  2,  F1, 0,  1,  0,  0),     /*  F1 (6 MSBs) */
++    /*  174 */  CR( 6,  2,  F2, 0,  1,  0,  0),     /*  F2 (6 MSBs) */
++                /* SETMSB_3 only            */
++    /*  175 */  CR( 5,  0,  IA, 0,  0,  0,  0),     /*  Ampl. Intr. */
++    /*  176 */  CR( 5,  0,  IP, 0,  0,  0,  0),     /*  Per. Intr.  */
++
++    /* -------------------------------------------------------------------- */
++    /*  Opcode 0001: LOADALL                                                */
++    /* -------------------------------------------------------------------- */
++                /* Mode x0    */
++    /*  177 */  CR( 8,  0,  AM, 0,  0,  0,  0),     /*  Amplitude   */
++    /*  178 */  CR( 8,  0,  PR, 0,  0,  0,  0),     /*  Period      */
++    /*  179 */  CR( 8,  0,  B0, 0,  0,  0,  0),     /*  B0          */
++    /*  180 */  CR( 8,  0,  F0, 0,  0,  0,  0),     /*  F0          */
++    /*  181 */  CR( 8,  0,  B1, 0,  0,  0,  0),     /*  B1          */
++    /*  182 */  CR( 8,  0,  F1, 0,  0,  0,  0),     /*  F1          */
++    /*  183 */  CR( 8,  0,  B2, 0,  0,  0,  0),     /*  B2          */
++    /*  184 */  CR( 8,  0,  F2, 0,  0,  0,  0),     /*  F2          */
++    /*  185 */  CR( 8,  0,  B3, 0,  0,  0,  0),     /*  B3          */
++    /*  186 */  CR( 8,  0,  F3, 0,  0,  0,  0),     /*  F3          */
++    /*  187 */  CR( 8,  0,  B4, 0,  0,  0,  0),     /*  B4          */
++    /*  188 */  CR( 8,  0,  F4, 0,  0,  0,  0),     /*  F4          */
++    /*  189 */  CR( 8,  0,  IA, 0,  0,  0,  0),     /*  Amp Interp  */
++    /*  190 */  CR( 8,  0,  IP, 0,  0,  0,  0),     /*  Pit Interp  */
++
++};
++
++
++
++static const int16_t sp0256_df_idx[16 * 8] =
++{
++    /*  OPCODE 0000 */      -1, -1,     -1, -1,     -1, -1,     -1, -1,
++    /*  OPCODE 1000 */      -1, -1,     -1, -1,     -1, -1,     -1, -1,
++    /*  OPCODE 0100 */      17, 22,     17, 24,     25, 30,     25, 32,
++    /*  OPCODE 1100 */      83, 94,     129,142,    97, 108,    145,158,
++    /*  OPCODE 0010 */      83, 96,     129,144,    97, 110,    145,160,
++    /*  OPCODE 1010 */      73, 77,     74, 77,     78, 82,     79, 82,
++    /*  OPCODE 0110 */      33, 36,     34, 37,     38, 41,     39, 42,
++    /*  OPCODE 1110 */      127,128,    127,128,    127,128,    127,128,
++    /*  OPCODE 0001 */      177,190,    1,  16,     177,190,    1,  16,
++    /*  OPCODE 1001 */      45, 56,     45, 58,     59, 70,     59, 72,
++    /*  OPCODE 0101 */      161,166,    162,166,    169,174,    170,174,
++    /*  OPCODE 1101 */      111,116,    111,118,    119,124,    119,126,
++    /*  OPCODE 0011 */      161,168,    162,168,    169,176,    170,176,
++    /*  OPCODE 1011 */      -1, -1,     -1, -1,     -1, -1,     -1, -1,
++    /*  OPCODE 0111 */      -1, -1,     -1, -1,     -1, -1,     -1, -1,
++    /*  OPCODE 1111 */      0,  0,      0,  0,      0,  0,      0,  0
++};
++
++/* ======================================================================== */
++/*  BITREV       -- Bit-reverse a 32-bit number.                            */
++/* ======================================================================== */
++static INLINE uint32_t bitrev(uint32_t val)
++{
++    val = ((val & 0xFFFF0000) >> 16) | ((val & 0x0000FFFF) << 16);
++    val = ((val & 0xFF00FF00) >>  8) | ((val & 0x00FF00FF) <<  8);
++    val = ((val & 0xF0F0F0F0) >>  4) | ((val & 0x0F0F0F0F) <<  4);
++    val = ((val & 0xCCCCCCCC) >>  2) | ((val & 0x33333333) <<  2);
++    val = ((val & 0xAAAAAAAA) >>  1) | ((val & 0x55555555) <<  1);
++
++    return val;
++}
++
++/* ======================================================================== */
++/*  SP0256_GETB  -- Get up to 8 bits at the current PC.                     */
++/* ======================================================================== */
++static uint32_t sp0256_getb(ivoice_t *ivoice, int len)
++{
++    uint32_t data = 0;
++    uint32_t d0, d1;
++
++    /* -------------------------------------------------------------------- */
++    /*  Fetch data from the FIFO or from the MASK                           */
++    /* -------------------------------------------------------------------- */
++    if (ivoice->fifo_sel)
++    {
++        d0 = ivoice->fifo[(ivoice->fifo_tail    ) & 63];
++        d1 = ivoice->fifo[(ivoice->fifo_tail + 1) & 63];
++
++        data = ((d1 << 10) | d0) >> ivoice->fifo_bitp;
++
++#ifdef DEBUG_FIFO
++        dfprintf(("IV: RD_FIFO %.3X %d.%d %d\n", data & ((1u << len) - 1),
++                ivoice->fifo_tail, ivoice->fifo_bitp, ivoice->fifo_head));
++#endif
++
++        /* ---------------------------------------------------------------- */
++        /*  Note the PC doesn't advance when we execute from FIFO.          */
++        /*  Just the FIFO's bit-pointer advances.   (That's not REALLY      */
++        /*  what happens, but that's roughly how it behaves.)               */
++        /* ---------------------------------------------------------------- */
++        ivoice->fifo_bitp += len;
++        if (ivoice->fifo_bitp >= 10)
++        {
++            ivoice->fifo_tail++;
++            ivoice->fifo_bitp -= 10;
++        }
++    } else
++    {
++        /* ---------------------------------------------------------------- */
++        /*  Figure out which ROMs are being fetched into, and grab two      */
++        /*  adjacent bytes.  The byte we're interested in is extracted      */
++        /*  from the appropriate bit-boundary between them.                 */
++        /* ---------------------------------------------------------------- */
++        int idx0 = (ivoice->pc    ) >> 3, page0 = idx0 >> 12;
++        int idx1 = (ivoice->pc + 8) >> 3, page1 = idx1 >> 12;
++
++        idx0 &= 0xFFF;
++        idx1 &= 0xFFF;
++
++        d0 = d1 = 0;
++
++        if (ivoice->rom[page0]) d0 = ivoice->rom[page0][idx0];
++        if (ivoice->rom[page1]) d1 = ivoice->rom[page1][idx1];
++
++        data = ((d1 << 8) | d0) >> (ivoice->pc & 7);
++
++        ivoice->pc += len;
++    }
++
++    /* -------------------------------------------------------------------- */
++    /*  Mask data to the requested length.                                  */
++    /* -------------------------------------------------------------------- */
++    data &= ((1u << len) - 1);
++
++    return data;
++}
++
++/* ======================================================================== */
++/*  SP0256_MICRO -- Emulate the microsequencer in the SP0256.  Executes     */
++/*                  instructions either until the repeat count != 0 or      */
++/*                  the sequencer gets halted by a RTS to 0.                */
++/* ======================================================================== */
++static void sp0256_micro(ivoice_t *iv)
++{
++    uint8_t  immed4;
++    uint8_t  opcode;
++    uint16_t cr;
++    int      ctrl_xfer = 0;
++    int      repeat    = 0;
++    int      i, idx0, idx1;
++
++    /* -------------------------------------------------------------------- */
++    /*  Only execute instructions while the filter is not busy.             */
++    /* -------------------------------------------------------------------- */
++    while (iv->filt.rpt <= 0 && iv->filt.cnt <= 0)
++    {
++        /* ---------------------------------------------------------------- */
++        /*  If the CPU is halted, see if we have a new command pending      */
++        /*  in the Address LoaD buffer.                                     */
++        /* ---------------------------------------------------------------- */
++        if (iv->halted && !iv->lrq)
++        {
++			int data = iv->ald >> 4;
++			jzdprintf(( "\nfetch => %02X: %s\n", data, data < s_nLabels ? s_labels[data] : "---" ));
++            iv->pc       = iv->ald | (0x1000 << 3);
++            iv->fifo_sel = 0;
++            iv->halted   = 0;
++            iv->lrq      = 0x8000;
++            iv->ald      = 0;
++        }
++
++        /* ---------------------------------------------------------------- */
++        /*  If we're still halted, do nothing.                              */
++        /* ---------------------------------------------------------------- */
++        if (iv->halted)
++        {
++			jzdprintf(( "\nfetch => HALT\n" ));
++            iv->filt.rpt = 1;
++            iv->filt.cnt = 0;
++            iv->lrq      = 0x8000;
++            iv->ald      = 0;
++            return;
++        }
++
++        /* ---------------------------------------------------------------- */
++        /*  Fetch the first 8 bits of the opcode, which are always in the   */
++        /*  same approximate format -- immed4 followed by opcode.           */
++        /* ---------------------------------------------------------------- */
++        immed4 = (uint8_t)sp0256_getb(iv, 4);
++        opcode = (uint8_t)sp0256_getb(iv, 4);
++        repeat = 0;
++        ctrl_xfer = 0;
++
++        jzdprintf(("$%.4X.%.1X: OPCODE %d%d%d%d.%d%d - %s\n",
++                (iv->pc >> 3) - 1, iv->pc & 7,
++                !!(opcode & 1), !!(opcode & 2),
++                !!(opcode & 4), !!(opcode & 8),
++                !!(iv->mode&4), !!(iv->mode&2),
++				opcodes[opcode&15]
++				));
++
++        /* ---------------------------------------------------------------- */
++        /*  Handle the special cases for specific opcodes.                  */
++        /* ---------------------------------------------------------------- */
++        switch (opcode)
++        {
++            /* ------------------------------------------------------------ */
++            /*  OPCODE 0000:  RTS / SETPAGE                                 */
++            /* ------------------------------------------------------------ */
++            case 0x0:
++            {
++                /* -------------------------------------------------------- */
++                /*  If immed4 != 0, then this is a SETPAGE instruction.     */
++                /* -------------------------------------------------------- */
++                if (immed4)     /* SETPAGE */
++                {
++                    iv->page = bitrev(immed4) >> 13;
++                } else
++                /* -------------------------------------------------------- */
++                /*  Otherwise, this is an RTS / HLT.                        */
++                /* -------------------------------------------------------- */
++                {
++                    uint32_t btrg;
++
++                    /* ---------------------------------------------------- */
++                    /*  Figure out our branch target.                       */
++                    /* ---------------------------------------------------- */
++                    btrg = iv->stack;
++
++                    iv->stack = 0;
++
++                    /* ---------------------------------------------------- */
++                    /*  If the branch target is zero, this is a HLT.        */
++                    /*  Otherwise, it's an RTS, so set the PC.              */
++                    /* ---------------------------------------------------- */
++                    if (!btrg)
++                    {
++                        iv->halted = 1;
++                        iv->pc     = 0;
++                        ctrl_xfer  = 1;
++                    } else
++                    {
++                        iv->pc    = btrg;
++                        ctrl_xfer = 1;
++                    }
++                }
++
++                break;
++            }
++
++            /* ------------------------------------------------------------ */
++            /*  OPCODE 0111:  JMP          Jump to 12-bit/16-bit Abs Addr   */
++            /*  OPCODE 1011:  JSR          Jump to Subroutine               */
++            /* ------------------------------------------------------------ */
++            case 0xE:
++            case 0xD:
++            {
++                int btrg;
++
++                /* -------------------------------------------------------- */
++                /*  Figure out our branch target.                           */
++                /* -------------------------------------------------------- */
++                btrg = iv->page                           |
++                       (bitrev(immed4)             >> 17) |
++                       (bitrev(sp0256_getb(iv, 8)) >> 21);
++                ctrl_xfer = 1;
++
++                /* -------------------------------------------------------- */
++                /*  If this is a JSR, push our return address on the        */
++                /*  stack.  Make sure it's byte aligned.                    */
++                /* -------------------------------------------------------- */
++                if (opcode == 0xD)
++                    iv->stack = (iv->pc + 7) & ~7;
++
++                /* -------------------------------------------------------- */
++                /*  Jump to the new location!                               */
++                /* -------------------------------------------------------- */
++                iv->pc = btrg;
++                break;
++            }
++
++            /* ------------------------------------------------------------ */
++            /*  OPCODE 1000:  SETMODE      Set the Mode and Repeat MSBs     */
++            /* ------------------------------------------------------------ */
++            case 0x1:
++            {
++                iv->mode = ((immed4 & 8) >> 2) | (immed4 & 4) |
++                           ((immed4 & 3) << 4);
++                break;
++            }
++
++            /* ------------------------------------------------------------ */
++            /*  OPCODE 0001:  LOADALL      Load All Parameters              */
++            /*  OPCODE 0010:  LOAD_2       Load Per, Ampl, Coefs, Interp.   */
++            /*  OPCODE 0011:  SETMSB_3     Load Pitch, Ampl, MSBs, & Intrp  */
++            /*  OPCODE 0100:  LOAD_4       Load Pitch, Ampl, Coeffs         */
++            /*  OPCODE 0101:  SETMSB_5     Load Pitch, Ampl, and Coeff MSBs */
++            /*  OPCODE 0110:  SETMSB_6     Load Ampl, and Coeff MSBs.       */
++            /*  OPCODE 1001:  DELTA_9      Delta update Ampl, Pitch, Coeffs */
++            /*  OPCODE 1010:  SETMSB_A     Load Ampl and MSBs of 3 Coeffs   */
++            /*  OPCODE 1100:  LOAD_C       Load Pitch, Ampl, Coeffs         */
++            /*  OPCODE 1101:  DELTA_D      Delta update Ampl, Pitch, Coeffs */
++            /*  OPCODE 1110:  LOAD_E       Load Pitch, Amplitude            */
++            /*  OPCODE 1111:  PAUSE        Silent pause                     */
++            /* ------------------------------------------------------------ */
++            default:
++            {
++                repeat    = immed4 | (iv->mode & 0x30);
++                break;
++            }
++        }
++        if (opcode != 1) // SETMODE
++			iv->mode &= 0xF;
++
++        /* ---------------------------------------------------------------- */
++        /*  If this was a control transfer, handle setting "fifo_sel"       */
++        /*  and all that ugliness.                                          */
++        /* ---------------------------------------------------------------- */
++        if (ctrl_xfer)
++        {
++            jzdprintf(("jumping to $%.4X.%.1X: ", iv->pc >> 3, iv->pc & 7));
++
++            /* ------------------------------------------------------------ */
++            /*  Set our "FIFO Selected" flag based on whether we're going   */
++            /*  to the FIFO's address.                                      */
++            /* ------------------------------------------------------------ */
++            iv->fifo_sel = fifoEnabled && ( iv->pc == FIFO_ADDR );
++
++            jzdprintf(("%s ", iv->fifo_sel ? "FIFO" : "ROM"));
++
++            /* ------------------------------------------------------------ */
++            /*  Control transfers to the FIFO cause it to discard the       */
++            /*  partial decle that's at the front of the FIFO.              */
++            /* ------------------------------------------------------------ */
++            if (iv->fifo_sel && iv->fifo_bitp)
++            {
++                jzdprintf(("bitp = %d -> Flush", iv->fifo_bitp));
++
++                /* Discard partially-read decle. */
++                if (iv->fifo_tail < iv->fifo_head) iv->fifo_tail++;
++                iv->fifo_bitp = 0;
++            }
++
++            jzdprintf(("\n"));
++
++            continue;
++        }
++
++        /* ---------------------------------------------------------------- */
++        /*  Otherwise, if we have a repeat count, then go grab the data     */
++        /*  block and feed it to the filter.                                */
++        /* ---------------------------------------------------------------- */
++        if (!repeat)
++			continue;
++
++
++        iv->filt.rpt = repeat;
++        jzdprintf(("repeat = %d\n", repeat));
++
++        /* clear delay line on new opcode */
++        for (i = 0; i < 6; i++)
++             iv->filt.z_data[i][0] = iv->filt.z_data[i][1] = 0;
++
++        i = (opcode << 3) | (iv->mode & 6);
++        idx0 = sp0256_df_idx[i++];
++        idx1 = sp0256_df_idx[i  ];
++
++        assert(idx0 >= 0 && idx1 >= 0 && idx1 >= idx0);
++
++        /* ---------------------------------------------------------------- */
++        /*  If we're in one of the 10-pole modes (x0), clear F5/B5.         */
++        /* ---------------------------------------------------------------- */
++        if ((iv->mode & 2) == 0)
++            iv->filt.r[F5] = iv->filt.r[B5] = 0;
++
++
++        /* ---------------------------------------------------------------- */
++        /*  Step through control words in the description for data block.   */
++        /* ---------------------------------------------------------------- */
++        for (i = idx0; i <= idx1; i++)
++        {
++            int len, shf, delta, field, prm, clrL;
++            int8_t value;
++
++            /* ------------------------------------------------------------ */
++            /*  Get the control word and pull out some important fields.    */
++            /* ------------------------------------------------------------ */
++            cr = sp0256_datafmt[i];
++
++            len   = CR_LEN(cr);
++            shf   = CR_SHF(cr);
++            prm   = CR_PRM(cr);
++            clrL  = cr & CR_CLRL;
++            delta = cr & CR_DELTA;
++            field = cr & CR_FIELD;
++            value = 0;
++
++            jzdprintf(("$%.4X.%.1X: len=%2d shf=%2d prm=%2d d=%d f=%d ",
++                     iv->pc >> 3, iv->pc & 7, len, shf, prm, !!delta, !!field));
++            /* ------------------------------------------------------------ */
++            /*  Clear any registers that were requested to be cleared.      */
++            /* ------------------------------------------------------------ */
++            if (clrL)
++            {
++                iv->filt.r[F0] = iv->filt.r[B0] = 0;
++                iv->filt.r[F1] = iv->filt.r[B1] = 0;
++                iv->filt.r[F2] = iv->filt.r[B2] = 0;
++            }
++
++            /* ------------------------------------------------------------ */
++            /*  If this entry has a bitfield with it, grab the bitfield.    */
++            /* ------------------------------------------------------------ */
++            if (len)
++            {
++                value = (int8_t)sp0256_getb(iv, len);
++            }
++            else
++            {
++                jzdprintf((" (no update)\n"));
++                continue;
++            }
++
++            /* ------------------------------------------------------------ */
++            /*  Sign extend if this is a delta update.                      */
++            /* ------------------------------------------------------------ */
++            if (delta)  /* Sign extend */
++            {
++                if (value & (1u << (len - 1))) value |= -(int)(1u << len);
++            }
++
++            /* ------------------------------------------------------------ */
++            /*  Shift the value to the appropriate precision.               */
++            /* ------------------------------------------------------------ */
++            if (shf)
++                value = value < 0 ? -(-value << shf) : (value << shf);
++
++            jzdprintf(("v=%.2X (%c%.2X)  ", value & 0xFF,
++                     value & 0x80 ? '-' : '+',
++                     0xFF & (value & 0x80 ? -value : value)));
++
++            iv->silent = 0;
++
++            /* ------------------------------------------------------------ */
++            /*  If this is a field-replace, insert the field.               */
++            /* ------------------------------------------------------------ */
++            if (field)
++            {
++                jzdprintf(("--field-> r[%2d] = %.2X -> ", prm, iv->filt.r[prm]));
++
++                iv->filt.r[prm] &= ~(~0u << shf); /* Clear the old bits.    */
++                iv->filt.r[prm] |= value;         /* Merge in the new bits. */
++
++                jzdprintf(("%.2X\n", iv->filt.r[prm]));
++
++                continue;
++            }
++
++            /* ------------------------------------------------------------ */
++            /*  If this is a delta update, add to the appropriate field.    */
++            /* ------------------------------------------------------------ */
++            if (delta)
++            {
++                jzdprintf(("--delta-> r[%2d] = %.2X -> ", prm, iv->filt.r[prm]));
++
++                iv->filt.r[prm] += value;
++
++                jzdprintf(("%.2X\n", iv->filt.r[prm]));
++
++                continue;
++            }
++
++            /* ------------------------------------------------------------ */
++            /*  Otherwise, just write the new value.                        */
++            /* ------------------------------------------------------------ */
++            iv->filt.r[prm] = value;
++            jzdprintf(("--value-> r[%2d] = %.2X\n", prm, iv->filt.r[prm]));
++        }
++
++        /* ---------------------------------------------------------------- */
++        /*  Most opcodes clear IA, IP.                                      */
++        /* ---------------------------------------------------------------- */
++        if (opcode != 0x1 && opcode != 0x2 && opcode != 0x3)
++        {
++            iv->filt.r[IA] = 0;
++            iv->filt.r[IP] = 0;
++        }
++
++        /* ---------------------------------------------------------------- */
++        /*  Special case:  Set PAUSE's equivalent period.                   */
++        /* ---------------------------------------------------------------- */
++        if (opcode == 0xF)
++        {
++            iv->silent     = 1;
++            iv->filt.r[AM] = 0;
++            iv->filt.r[PR] = PER_PAUSE;
++        }
++
++        /* ---------------------------------------------------------------- */
++        /*  Now that we've updated the registers, go decode them.           */
++        /* ---------------------------------------------------------------- */
++        lpc12_regdec(&iv->filt);
++
++        /* ---------------------------------------------------------------- */
++        /*  Break out since we now have a repeat count.                     */
++        /* ---------------------------------------------------------------- */
++        break;
++    }
++}
++
++/* ======================================================================== */
++/*  IVOICE_RD    -- Handle reads from the Intellivoice.                     */
++/* ======================================================================== */
++static uint32_t ivoice_rd(uint32_t addr)
++{
++    ivoice_t *ivoice = &intellivoice;
++
++    /* -------------------------------------------------------------------- */
++    /*  Address 0x80 returns the SP0256 LRQ status on bit 15.               */
++    /* -------------------------------------------------------------------- */
++    if (addr == 0)
++    {
++        return ivoice->lrq;
++    }
++
++    /* -------------------------------------------------------------------- */
++    /*  Address 0x81 returns the SPB640 FIFO full status on bit 15.         */
++    /* -------------------------------------------------------------------- */
++    if (addr == 1)
++    {
++        return (ivoice->fifo_head - ivoice->fifo_tail) >= 64 ? 0x8000 : 0;
++    }
++
++    /* -------------------------------------------------------------------- */
++    /*  Just return 255 for all other addresses in our range.               */
++    /* -------------------------------------------------------------------- */
++    return 0x00FF;
++}
++
++/* ======================================================================== */
++/*  IVOICE_WR    -- Handle writes to the Intellivoice.                      */
++/* ======================================================================== */
++static void ivoice_wr(uint32_t addr, uint32_t data)
++{
++    ivoice_t *ivoice = &intellivoice;
++
++    /* -------------------------------------------------------------------- */
++    /*  Ignore writes outside 0x80, 0x81.                                   */
++    /* -------------------------------------------------------------------- */
++    if (addr > 1) return;
++
++    /* -------------------------------------------------------------------- */
++    /*  Address 0x80 is for Address Loads (essentially speech commands).    */
++    /* -------------------------------------------------------------------- */
++    if (addr == 0)
++    {
++        /* ---------------------------------------------------------------- */
++        /*  Drop writes to the ALD register if we're busy.                  */
++        /* ---------------------------------------------------------------- */
++        if (!ivoice->lrq)
++            return;
++
++        /* ---------------------------------------------------------------- */
++        /*  Set LRQ to "busy" and load the 8 LSBs of the data into the ALD  */
++        /*  reg.  We take the command address, and multiply by 2 bytes to   */
++        /*  get the new PC address.                                         */
++        /* ---------------------------------------------------------------- */
++        ivoice->lrq = 0;
++        ivoice->ald = (0xFF & data) << 4;
++
++        /* ---------------------------------------------------------------- */
++        /*  Leave the rest state.  When the chip runs out of allophones,    */
++        /*  sp0256_micro()'s HALT branch parks it with filt.rpt = 1, and    */
++        /*  sp0256_getNextSample() returns early whenever `halted` is set   */
++        /*  without running the filter -- so nothing decrements rpt again.  */
++        /*  micro() is gated on rpt <= 0 && cnt <= 0, so it is never        */
++        /*  re-entered, and this ALD can never be picked up: lrq stays 0    */
++        /*  and the chip deadlocks with a command pending.                  */
++        /*                                                                  */
++        /*  Writing the ALD of a halted SP0256 starts it, so clearing the   */
++        /*  rest counter here is what the real part does.  Scoped to        */
++        /*  exactly the rest state, so a pipelined write during speech --   */
++        /*  the normal case -- is untouched.                                */
++        /* ---------------------------------------------------------------- */
++        if (ivoice->halted && ivoice->filt.cnt <= 0)
++            ivoice->filt.rpt = 0;
++
++        return;
++    }
++
++    /* -------------------------------------------------------------------- */
++    /*  Address 0x81 is for FIFOing up decles.  The FIFO is 64 decles       */
++    /*  long.  The Head pointer points to where we insert new decles and    */
++    /*  the Tail pointer is where we pull them from.                        */
++    /* -------------------------------------------------------------------- */
++    if (addr == 1)
++    {
++        /* ---------------------------------------------------------------- */
++        /*  If Bit 10 is set, just reset the FIFO and SP0256.               */
++        /* ---------------------------------------------------------------- */
++        if (data & 0x400)
++        {
++            ivoice->fifo_head = ivoice->fifo_tail = ivoice->fifo_bitp = 0;
++
++            memset(&ivoice->filt, 0, sizeof(ivoice->filt));
++            ivoice->halted   = 1;
++            ivoice->filt.rpt = -1;
++            ivoice->filt.rng = 1;
++            ivoice->lrq      = 0x8000;
++            ivoice->ald      = 0x0000;
++            ivoice->pc       = 0x0000;
++            ivoice->stack    = 0x0000;
++            ivoice->fifo_sel = 0;
++            ivoice->mode     = 0;
++            ivoice->page     = 0x1000 << 3;
++            ivoice->silent   = 1;
++            return;
++        }
++
++        /* ---------------------------------------------------------------- */
++        /*  If the FIFO is full, drop the data.                             */
++        /* ---------------------------------------------------------------- */
++        if ((ivoice->fifo_head - ivoice->fifo_tail) >= 64)
++        {
++            jzdprintf(("IV: Dropped FIFO write\n"));
++            return;
++        }
++
++        /* ---------------------------------------------------------------- */
++        /*  FIFO up the lower 10 bits of the data.                          */
++        /* ---------------------------------------------------------------- */
++#ifdef DEBUG_FIFO
++        dfprintf(("IV: WR_FIFO %.3X %d.%d %d\n", data & 0x3FF,
++                ivoice->fifo_tail, ivoice->fifo_bitp, ivoice->fifo_head));
++#endif
++        ivoice->fifo[ivoice->fifo_head++ & 63] = data & 0x3FF;
++
++        return;
++    }
++}
++
++/* ======================================================================== */
++/*  IVOICE_RESET -- Resets the Intellivoice                                 */
++/* ======================================================================== */
++static void ivoice_reset(void)
++{
++    /* -------------------------------------------------------------------- */
++    /*  Do a software-style reset of the Intellivoice.                      */
++    /* -------------------------------------------------------------------- */
++    ivoice_wr(1, 0x400);
++}
++
++
++/* ======================================================================== */
++/*  IVOICE_INIT  -- Makes a new Intellivoice                                */
++/* ======================================================================== */
++static int ivoice_init
++(
++	const uint8_t			*mask
++)
++{
++    ivoice_t *ivoice = &intellivoice;
++
++    /* -------------------------------------------------------------------- */
++    /*  First, lets zero out the structure to be safe.                      */
++    /* -------------------------------------------------------------------- */
++    memset(ivoice, 0, sizeof(ivoice_t));
++
++    /* -------------------------------------------------------------------- */
++    /*  Configure our internal variables.                                   */
++    /* -------------------------------------------------------------------- */
++    ivoice->rom[1]     = mask;
++	ivoice->filt.rng   = 1;
++
++    /* -------------------------------------------------------------------- */
++    /*  Set up the microsequencer's initial state.                          */
++    /* -------------------------------------------------------------------- */
++    ivoice->halted   = 1;
++    ivoice->filt.rpt = -1;
++    ivoice->lrq      = 0x8000;
++    ivoice->page     = 0x1000 << 3;
++    ivoice->silent   = 1;
++
++    return 0;
++}
++
++// BEGIN GmEsoft additions
++
++static void sp0256_setFifoEnabled( int enabled )
++{
++}
++
++static uint32_t sp0256_getStatus(void)
++{
++    return ivoice_rd( 0 );
++}
++
++static int sp0256_halted(void)
++{
++	return intellivoice.halted;
++}
++
++static void sp0256_sendCommand( uint32_t cmd )
++{
++	ivoice_wr( 0, cmd );
++}
++
++
++/*
++int sp0256_isNextSample()
++{
++    ivoice_t *ivoice = &intellivoice;
++	return 0;
++}
++*/
++
++static int sp0256_getNextSample(void)
++{
++    ivoice_t *ivoice = &intellivoice;
++	uint32_t optr = 0;
++	int16_t out = 0;
++
++	if (ivoice->filt.rpt <= 0 && ivoice->filt.cnt <= 0)
++        sp0256_micro(ivoice);
++
++	if  (	ivoice->halted
++		||	( ivoice->silent && ivoice->filt.rpt <= 0 && ivoice->filt.cnt <= 0 )
++		)
++	{
++		out = 0;
++    }
++	else
++	{
++		lpc12_update(&ivoice->filt, 1, &out, &optr);
++    }
++
++	//dsprintf(( "%d\t%d\n", nSample++, (int8_t)(out >> 8) ));
++	dsprintf(( "%ld\t%4d\t%*c\n", nSample++, (int8_t)(out >> 8), (int8_t)(out >> 9)+64, '+' ));
++
++	return out;
++}
++
++static int sp0256_exec(void)
++{
++    ivoice_t *ivoice = &intellivoice;
++
++    /* ------------------------------------------------------------ */
++    /*  If our repeat count expired, emulate the microsequencer.    */
++    /* ------------------------------------------------------------ */
++    if (ivoice->filt.rpt <= 0 && ivoice->filt.cnt <= 0)
++        sp0256_micro(ivoice);
++
++	return 0;
++}
++
++static void sp0256_setLabels( int nLabels, const char *labels[] )
++{
++	s_nLabels = nLabels;
++	s_labels = labels;
++}
++
++static void sp0256_setDebug( int debug )
++{
++	s_debug = debug & 1;
++	s_debugSample = debug & 2;
++	s_debugSingleStep = debug & 4;
++}
++
++// END   GmEsoft additions
++
++/* ======================================================================== */
++/*  This program is free software; you can redistribute it and/or modify    */
++/*  it under the terms of the GNU General Public License as published by    */
++/*  the Free Software Foundation; either version 2 of the License, or       */
++/*  (at your option) any later version.                                     */
++/*                                                                          */
++/*  This program is distributed in the hope that it will be useful,         */
++/*  but WITHOUT ANY WARRANTY; without even the implied warranty of          */
++/*  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU       */
++/*  General Public License for more details.                                */
++/*                                                                          */
++/*  You should have received a copy of the GNU General Public License along */
++/*  with this program; if not, write to the Free Software Foundation, Inc., */
++/*  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.             */
++/* ======================================================================== */
++/*                 Copyright (c) 1998-2000, Joseph Zbiciak                  */
++/* ======================================================================== */
+diff -ruN a/src/cartridge.h b/src/cartridge.h
+--- a/src/cartridge.h	2026-12-02 13:25:14.261246907 -0500
++++ b/src/cartridge.h	2026-12-02 13:25:26.409853390 -0500
+@@ -1,6 +1,10 @@
+ /*
+  * cartridge.h - Cartridge emulation.
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  * Written by
+  *  Andreas Boose <viceteam@t-online.de>
+  *  Marco van den Heuvel <blackystardust68@yahoo.com>
+@@ -160,6 +164,7 @@
+ #define CARTRIDGE_MIDI_NAMESOFT      -111 /* c64-midi.c */
+ #define CARTRIDGE_MIDI_MAPLIN        -112 /* c64-midi.c */
+ #define CARTRIDGE_DS12C887RTC        -113 /* ds12c887rtc.c */
++#define CARTRIDGE_CURRAH_SPEECH      -114 /* currahspeech.c */
+ #define CARTRIDGE_TFE                -116 /* ethernetcart.c */
+ #define CARTRIDGE_TURBO232           -117 /* c64acia1.c */
+ #define CARTRIDGE_SWIFTLINK          -118 /* c64acia1.c */
+@@ -314,6 +319,7 @@
+ #define CARTRIDGE_NAME_DELA_EP7x8         "Dela EP7x8"
+ #define CARTRIDGE_NAME_DELA_EP256         "Dela EP256"
+ #define CARTRIDGE_NAME_DIASHOW_MAKER      "Diashow-Maker" /* http://www.retroport.de/Rex.html */
++#define CARTRIDGE_NAME_CURRAH_SPEECH      "Currah Speech 64"
+ #define CARTRIDGE_NAME_DIGIMAX            "DigiMAX" /* http://starbase.globalpc.net/~ezekowitz/vanessa/hobbies/projects.html */
+ #define CARTRIDGE_NAME_DINAMIC            "Dinamic"
+ #define CARTRIDGE_NAME_DQBB               "Double Quick Brown Box" /* on the cart itself its all uppercase ? */
+diff -ruN a/src/main.c b/src/main.c
+--- a/src/main.c	2026-12-01 18:21:12.672865116 -0500
++++ b/src/main.c	2026-12-02 13:25:37.797325665 -0500
+@@ -1,6 +1,10 @@
+ /*
+  * main.c - VICE main startup entry.
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  * Written by
+  *  Ettore Perazzoli <ettore@comm2000.it>
+  *  Teemu Rantanen <tvr@cs.hut.fi>
+@@ -140,9 +144,9 @@
+ 
+     log_message(LOG_DEFAULT, " ");
+ #ifdef USE_SVN_REVISION
+-    log_message(LOG_DEFAULT, LOG_COL_LWHITE "*** VICE Version %s, rev %s ***" LOG_COL_OFF, VERSION, VICE_SVN_REV_STRING);
++    log_message(LOG_DEFAULT, LOG_COL_LWHITE "*** VICE Version %s, rev %s (" VICE_BUILD_TAG ") ***" LOG_COL_OFF, VERSION, VICE_SVN_REV_STRING);
+ #else
+-    log_message(LOG_DEFAULT, LOG_COL_LWHITE "*** VICE Version %s ***" LOG_COL_OFF, VERSION);
++    log_message(LOG_DEFAULT, LOG_COL_LWHITE "*** VICE Version %s (" VICE_BUILD_TAG ") ***" LOG_COL_OFF, VERSION);
+ #endif
+     log_message(LOG_DEFAULT, " ");
+ 
+@@ -270,9 +274,9 @@
+             /* video_disabled_mode = 1;  Breaks exitscreenshot */
+         } else if ((!strcmp(argv[i], "-version")) || (!strcmp(argv[i], "--version"))) {
+ #ifdef USE_SVN_REVISION
+-            log_message(LOG_DEFAULT, "%s (VICE %s SVN r%d)\n", archdep_program_name(), VERSION, VICE_SVN_REV_NUMBER);
++            log_message(LOG_DEFAULT, "%s (VICE %s SVN r%d, " VICE_BUILD_TAG ")\n", archdep_program_name(), VERSION, VICE_SVN_REV_NUMBER);
+ #else
+-            log_message(LOG_DEFAULT, "%s (VICE %s)\n", archdep_program_name(), VERSION);
++            log_message(LOG_DEFAULT, "%s (VICE %s, " VICE_BUILD_TAG ")\n", archdep_program_name(), VERSION);
+ #endif
+             archdep_program_name_free();
+             archdep_program_path_free();
+diff -ruN a/src/vice.h b/src/vice.h
+--- a/src/vice.h	2026-12-01 18:21:12.674589324 -0500
++++ b/src/vice.h	2026-12-02 13:25:31.950585595 -0500
+@@ -2,6 +2,10 @@
+  *
+  *  \brief Main header file for VICE.
+  *
++ * Modified December 2026 by Paladin/Hackersoft (assisted by Claude, Anthropic AI):
++ * changed from the VICE 3.10 original for Currah Speech 64 support
++ * (unofficial build, see currahspeech/README.txt).
++ *
+  *  \author Ettore Perazzoli <ettore@comm2000.it>
+  *  \author Jouko Valta <jopi@stekt.oulu.fi>
+  *  \author Andreas Boose <viceteam@t-online.de>
+@@ -31,6 +35,10 @@
+ #ifndef VICE_VICE_H
+ #define VICE_VICE_H
+ 
++/* Unofficial build tag (Currah Speech 64 build), shown in the window title,
++   the About dialog, the log and -version. */
++#define VICE_BUILD_TAG "currahspeech, unofficial build"
++
+ #include "config.h" /* Automagically created by the `configure' script.  */
+ 
+ /* ------------------------------------------------------------------------- */
